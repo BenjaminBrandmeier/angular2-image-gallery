@@ -39,3 +39,4 @@ testem.log
 Thumbs.db
 
 /projects/angular2-image-gallery/node_modules
+.angular
