@@ -1,0 +1,6 @@
+/dist
+/node_modules
+/.idea
+/projects/angular2-image-gallery/node_modules
+.angular
+/misc/convert.js
