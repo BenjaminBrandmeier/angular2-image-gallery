@@ -4,3 +4,4 @@
 /projects/angular2-image-gallery/node_modules
 .angular
 /consumer-test/fixtures/gallery
+/projects/angular2-image-gallery/src/lib/gallery/layout.characterization.json
