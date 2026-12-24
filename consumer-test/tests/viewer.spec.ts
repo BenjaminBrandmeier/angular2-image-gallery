@@ -8,6 +8,7 @@ import {
   open,
   openViewer,
   openViewers,
+  recordRequests,
   swipe,
   thumbnail,
   test,
@@ -78,6 +79,32 @@ test('no errors in the console', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expectViewerClosed(page)
   expect(errors).toEqual([])
+})
+
+test('viewer loads the same files after the thumbnails were enlarged and reduced again', async ({ page }) => {
+  knownBug(3, 'the layout of the gallery overwrites the sizes in the metadata, the viewer then picks a larger resolution')
+  const requestsOfViewer = async (resize: boolean) => {
+    await open(page, 'image-size')
+    await expect.poll(() => visibleImages(page)).toEqual(allImages)
+    if (resize) {
+      const height = async () => (await thumbnail(page, 1).boundingBox())?.height ?? 0
+      const initial = await height()
+      await page.getByRole('button', { name: 'large images' }).click()
+      await expect.poll(height).toBeGreaterThan(375)
+      await page.getByRole('button', { name: 'small images' }).click()
+      await expect.poll(height).toBeCloseTo(initial, 0)
+    }
+    await page.waitForLoadState('networkidle')
+    const requests = recordRequests(page)
+    await openViewer(page, 3)
+    await page.waitForLoadState('networkidle')
+    return [...requests]
+  }
+
+  const fresh = await requestsOfViewer(false)
+  const resized = await requestsOfViewer(true)
+  // files that are in the cache already may be missing, but nothing else must be loaded
+  expect(resized.filter((path) => !fresh.includes(path))).toEqual([])
 })
 
 test('closed viewer leaves arrow keys, Home and End to text fields', async ({ page }) => {

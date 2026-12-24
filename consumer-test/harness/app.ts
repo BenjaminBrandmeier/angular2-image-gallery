@@ -38,6 +38,11 @@ import { Angular2ImageGalleryModule } from 'angular2-image-gallery'
         <button (click)="flexImageSize.set(flexImageSize() + 5)">larger images</button>
         <gallery [flexImageSize]="flexImageSize()" />
       }
+      @case ('image-size') {
+        <button (click)="flexImageSize.set(40)">large images</button>
+        <button (click)="flexImageSize.set(7)">small images</button>
+        <gallery [flexImageSize]="flexImageSize()" />
+      }
       @case ('text-field') {
         <input aria-label="text field" />
         <gallery [flexImageSize]="40" />
