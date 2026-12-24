@@ -9,7 +9,7 @@ if (!dir) {
 
 const serve = (app: string, port: number) => ({
   command: `node serve.mjs "${path.join(dir, app, 'dist', app, 'browser')}" ${port}`,
-  url: `http://localhost:${port}/`,
+  port, // not the url, the app that follows the README may have failed to build
 })
 
 export default defineConfig<AppOptions>({
@@ -28,7 +28,7 @@ export default defineConfig<AppOptions>({
   projects: [
     { name: 'zoneless', testIgnore: 'readme.spec.ts', use: { zoneless: true, baseURL: 'http://localhost:4821' } },
     { name: 'zone', testIgnore: 'readme.spec.ts', use: { zoneless: false, baseURL: 'http://localhost:4822' } },
-    { name: 'readme', testMatch: 'readme.spec.ts' },
+    { name: 'readme', testMatch: 'readme.spec.ts', use: { baseURL: 'http://localhost:4823' } },
   ],
-  webServer: [serve('zoneless', 4821), serve('zone', 4822)],
+  webServer: [serve('zoneless', 4821), serve('zone', 4822), serve('readme', 4823)],
 })

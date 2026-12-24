@@ -102,6 +102,7 @@ async function createReadmeApp(dir, name, tarball) {
   const convertArgs = find(/^node node_modules\/angular2-image-gallery\/convert\.js.*$/m)
     .split(' ')
     .slice(1)
+  const galleryName = find(/--gName=\w+/) // the template uses a named gallery
   const template = find(/<gallery\s[\s\S]*?<\/gallery>/)
 
   const app = path.join(dir, name)
@@ -133,15 +134,17 @@ export class App {
   for (const image of ['image01.png', 'image02.png']) {
     fs.copyFileSync(path.join(here, 'fixtures/gallery/preview_xxs', image), path.join(photos, image))
   }
-  const convert = () =>
-    exec(
-      'node',
-      convertArgs.map((arg) => (arg === '<path/to/your/images>' ? photos : arg)),
-      app
-    )
+  if (!convertArgs.includes(galleryName)) {
+    convertArgs.push(galleryName)
+  }
+  const convert = await exec(
+    'node',
+    convertArgs.map((arg) => (arg === '<path/to/your/images>' ? photos : arg)),
+    app
+  )
 
-  const [buildResult, convertResult] = await Promise.all([build(app), convert()])
-  fs.writeFileSync(path.join(dir, 'readme.json'), JSON.stringify({ app, install, build: buildResult, convert: convertResult }, null, 2))
+  const result = { app, install, convert, build: await build(app) }
+  fs.writeFileSync(path.join(dir, 'readme.json'), JSON.stringify(result, null, 2))
 }
 
 function fail(message) {
