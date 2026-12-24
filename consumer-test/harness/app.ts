@@ -1,5 +1,7 @@
 // Root component of the generated apps. The url picks the scenario: /?scenario=default
+import { AsyncPipe } from '@angular/common'
 import { Component, signal } from '@angular/core'
+import { Subject } from 'rxjs'
 import { Angular2ImageGalleryModule, GalleryComponent, ImageMetadata, ViewerComponent } from 'angular2-image-gallery'
 
 // heights of the resolutions of the fixture images
@@ -46,7 +48,7 @@ export class ModuleUser {}
 
 @Component({
   selector: 'app-root',
-  imports: [GalleryComponent, ViewerComponent, ModuleUser],
+  imports: [AsyncPipe, GalleryComponent, ViewerComponent, ModuleUser],
   // The padding keeps the corners of the page white as long as no viewer covers them.
   styles: ':host { display: block; padding: 40px }',
   template: `
@@ -88,6 +90,10 @@ export class ModuleUser {}
       @case ('images') {
         <gallery [images]="images" />
       }
+      @case ('images-async') {
+        <button (click)="imagesFromServer.next(images)">deliver images</button>
+        <gallery [images]="imagesFromServer | async" />
+      }
       @case ('missing-resolutions') {
         <gallery [images]="imagesWithMissingResolutions" />
       }
@@ -117,6 +123,7 @@ export class App {
   protected readonly flexImageSize = signal(7)
   protected readonly containerWidth = signal<number | undefined>(undefined)
   protected readonly images = [metadata(1, 3 / 2), metadata(2, 2 / 3, undefined, 'A green portrait'), metadata(3, 1), metadata(4, 4 / 3)]
+  protected readonly imagesFromServer = new Subject<ImageMetadata[]>()
   protected readonly imagesWithMissingResolutions = [
     metadata(1, 3 / 2, ['raw']),
     metadata(2, 2 / 3, ['preview_xxs', 'raw']),

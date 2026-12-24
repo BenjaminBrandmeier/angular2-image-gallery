@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http'
-import { Component, computed, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core'
+import { Component, computed, effect, ElementRef, inject, input, InputSignal, output, signal, viewChild } from '@angular/core'
 import { ImageMetadata, resolutionsBySize, srcset } from '../data/image-metadata'
 import { ViewerComponent } from '../viewer/viewer.component'
 import { elementWidth } from './element-width'
@@ -19,8 +19,12 @@ export class GalleryComponent {
   readonly maxRowsPerPage = input(200)
   readonly includeViewer = input(true)
   readonly lazyLoadGalleryImages = input(true)
-  /** The images to show. Without them the gallery loads the metadata file written by the convert script. */
-  readonly images = input<readonly ImageMetadata[]>()
+  /**
+   * The images to show. `null` means that they are not there yet, as with the async pipe: the gallery stays empty.
+   * Without this input the gallery loads the metadata file written by the convert script.
+   */
+  // the type is spelled out because the library is not compiled with strictNullChecks yet, which would drop null from it
+  readonly images: InputSignal<readonly ImageMetadata[] | null | undefined> = input<readonly ImageMetadata[] | null>()
 
   readonly viewerChange = output<boolean>()
 
@@ -33,7 +37,10 @@ export class GalleryComponent {
   protected readonly page = signal(0)
 
   /** All images of this gallery, given by `[images]` or loaded from the metadata file. */
-  readonly allImages = computed(() => this.images() ?? this.loadedImages())
+  readonly allImages = computed(() => {
+    const images = this.images()
+    return images === undefined ? this.loadedImages() : images ?? []
+  })
   /** Index of the image the viewer shows, `undefined` while the viewer is closed. */
   readonly viewerIndex = this.shownImage.asReadonly()
 
@@ -73,7 +80,7 @@ export class GalleryComponent {
 
   constructor() {
     effect((onCleanup) => {
-      if (this.images()) {
+      if (this.images() !== undefined) {
         return
       }
       const request = this.http.get<ImageMetadata[]>(this.metadataUrl()).subscribe({

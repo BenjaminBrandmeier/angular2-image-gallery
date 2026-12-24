@@ -128,6 +128,21 @@ test('[images] shows the given images without loading a metadata file', async ({
   expect(requests.filter((path) => path.endsWith('.json'))).toEqual([])
 })
 
+test('[images] with the async pipe stays empty and loads nothing until the images are there', async ({ page }) => {
+  const requests = recordRequests(page)
+  await open(page, 'images-async')
+  const deliver = page.getByRole('button', { name: 'deliver images' })
+  await expect(deliver).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  expect(await visibleImages(page)).toEqual([])
+  expect(requests.filter((path) => path.endsWith('.json'))).toEqual([])
+
+  await deliver.click()
+  await expect.poll(() => visibleImages(page)).toEqual([1, 2, 3, 4])
+  await page.waitForLoadState('networkidle')
+  expect(requests.filter((path) => path.endsWith('.json'))).toEqual([])
+})
+
 test('thumbnails are named after the alt text in the metadata', async ({ page }) => {
   await open(page, 'images')
   await expect(page.getByRole('button', { name: 'A green portrait' })).toBeVisible()

@@ -140,7 +140,7 @@ Switch off the viewer of the gallery, import `ViewerComponent` next to `GalleryC
 
 ### Passing the images to the gallery
 
-With `[images]` the gallery shows the images you pass and does not load a metadata file. Pass an empty array until your images are there, without a value the gallery loads its metadata file.
+With `[images]` the gallery shows the images you pass and does not load a metadata file.
 
 ```html
 <gallery [images]="images"></gallery>
@@ -166,6 +166,12 @@ images: ImageMetadata[] = [
 ```
 
 The format is the one of the metadata file, see [here](https://github.com/BenjaminBrandmeier/angular2-image-gallery/blob/master/docs/ownJSON.md). `alt` and `dominantColor` are optional.
+
+Images that arrive later can be passed with the `async` pipe. As long as the value is `null`, the gallery stays empty and loads nothing:
+
+```html
+<gallery [images]="images$ | async"></gallery>
+```
 
 ### Fetching images from an external data source
 
