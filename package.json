@@ -41,7 +41,6 @@
     "angular-eslint": "22.9.0",
     "eslint": "^9.39.2",
     "jsdom": "^28.1.0",
-    "ng-packagr": "^22.0.0",
     "prettier": "2.7.1",
     "tslib": "^2.4.0",
     "typescript": "~6.0.0",

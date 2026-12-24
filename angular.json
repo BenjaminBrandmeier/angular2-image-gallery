@@ -68,21 +68,23 @@
     },
     "angular2-image-gallery": {
       "root": "projects/angular2-image-gallery",
-      "sourceRoot": "projects/angular2-image-gallery/src",
+      "sourceRoot": "projects/angular2-image-gallery",
       "projectType": "library",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "options": {
             "tsConfig": "projects/angular2-image-gallery/tsconfig.lib.json",
-            "project": "projects/angular2-image-gallery/ng-package.json"
+            "outputPath": "dist/angular2-image-gallery"
           },
           "configurations": {
             "production": {
               "tsConfig": "projects/angular2-image-gallery/tsconfig.lib.prod.json"
             },
-            "development": {}
+            "development": {
+              "compilationMode": "full"
+            }
           }
         },
         "test": {

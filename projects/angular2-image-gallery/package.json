@@ -7,6 +7,9 @@
     "url": "git+https://github.com/BenjaminBrandmeier/angular2-image-gallery.git"
   },
   "type": "module",
+  "exports": {
+    ".": "./src/public_api.ts"
+  },
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/BenjaminBrandmeier/angular2-image-gallery/issues"
