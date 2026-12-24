@@ -27,6 +27,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of them except the dev serv
 
 - Options go after `--`: `--angular=<version>` (default 22), `--library=angular2-image-gallery@<version>` to test a version from the npm registry instead of the working copy, `--dir=<path>` to rerun the tests against the apps of an earlier run, everything else is passed to Playwright (e.g. `--grep swipe`). `--dir` skips the build, so leave it out after changing the library or `harness/app.ts`.
 - Tests check what a user sees. Knowledge about the markup belongs into `tests/helpers.ts` only.
+- `swipe` and `flick` are real touch input, which makes the browser scroll, and exist in Chromium only. `pinch`, `touchDrag` and `doubleTap` are real touch input in Chromium and events made by script in other browsers: those reach the gestures of the viewer, but say nothing about what the browser does with fingers.
 - The apps have the Angular Router with `scrollPositionRestoration: 'enabled'`, the scenario `router` has two routes (`harness/app.routes.ts`).
 - The tests run in Chromium. `swipe()` sends touch input through the DevTools protocol and does not work in other browsers.
 - `knownBug(step, reason)` marks a test that has to fail until the bug is fixed. Once it passes, the run turns red and the marker has to go. `--unmark` ignores the markers and shows the real failures.
@@ -38,7 +39,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of them except the dev serv
 
 - **`projects/angular2-image-gallery/`** - The reusable library (built with `@angular/build:library`, the entry point is the `exports` field of its `package.json`)
   - `gallery/` - Grid component with responsive row-based image arrangement. `layout.ts` is the arrangement as a pure function, `element-width.ts` watches the width of the container with a `ResizeObserver`, the component adds loading, paging and the state of its viewer
-  - `viewer/` - Full-screen image viewer, connected to its gallery through the input `[gallery]`. `viewer.component` is the shell: a modal `<dialog>` with its buttons, keyboard, focus and the Back button (`viewer-history.ts`). `carousel.component` (not exported) lays out the images side by side and lets the browser scroll them with CSS scroll snap, `carousel-math.ts` has its calculations as pure functions
+  - `viewer/` - Full-screen image viewer, connected to its gallery through the input `[gallery]`. `viewer.component` is the shell: a modal `<dialog>` with its buttons, keyboard, focus and the Back button (`viewer-history.ts`). `carousel.component` (not exported) lays out the images side by side and lets the browser scroll them with CSS scroll snap, `carousel-math.ts` has its calculations as pure functions. `zoom-gestures.ts` is a plain class that zooms the image of a slide and moves the zoomed image (pinch, double tap, double click, ctrl and wheel), `zoom-math.ts` has its calculations
   - `data/image-metadata.ts` - TypeScript type for image metadata and helpers for its resolutions
   - Public API exported by name via `public_api.ts`
 
@@ -63,6 +64,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of them except the dev serv
 - Buttons of the library reset with `all: unset` on a class selector, so that rules of an app for `button` do not reach them
 - `gallery/layout.characterization.json` records the layout of 22.0.0-next.0 and must never be edited or regenerated. If `layout.characterization.spec.ts` fails, the layout changed for users
 - Swiping in the viewer is native scrolling. Pointer events are only used to drag the images with a mouse
+- Zooming is a `transform` of the image. `zoom-gestures.ts` listens to touch events that are not passive and keeps the browser from scrolling from the second finger on, a zoomed slide has `touch-action: none`. Nothing but zooming may depend on that file: swiping an image that is not zoomed, keyboard, buttons and Back work without it, every change of the image ends the zoom, and an error in it unzooms everything instead of reaching the carousel
+- zone.js turns all listeners for one event and phase on an element into a single native one, and its `passive` is that of the listener that came first. A listener that calls `preventDefault()` must not share event and phase with a passive one on the same element: the carousel registers its passive `touchstart` and `wheel` listeners with `capture` for that reason
+- Every opening of the viewer gets a carousel of its own, so nothing of the one before is left
 - Observable streams use `$` suffix convention
 
 ## Code Style
