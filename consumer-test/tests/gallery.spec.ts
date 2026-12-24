@@ -2,6 +2,7 @@ import {
   allImages,
   expect,
   expectViewerShows,
+  firstRow,
   imagesIn,
   nextPage,
   open,
@@ -9,6 +10,7 @@ import {
   pageArrows,
   previousPage,
   recordRequests,
+  sharpness,
   test,
   thumbnail,
   visibleImages,
@@ -100,4 +102,77 @@ test('thumbnails have accessible names and can be reached by keyboard', async ({
   await expect(page.getByRole('button', { name: 'Image 3 of 12' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expectViewerShows(page, 3)
+})
+
+test('arrows are buttons with names that can be used by keyboard', async ({ page }) => {
+  await open(page, 'paging')
+  const previous = page.getByRole('button', { name: 'Previous page' })
+  const next = page.getByRole('button', { name: 'Next page' })
+  await expect.poll(() => visibleImages(page)).toEqual([1, 2, 3, 4, 5])
+  await expect(previous).toBeDisabled()
+
+  await next.focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => visibleImages(page)).toEqual([6, 7, 8, 9, 10])
+  await expect(previous).toBeEnabled()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => visibleImages(page)).toEqual([11, 12])
+  await expect(next).toBeDisabled()
+})
+
+test('[images] shows the given images without loading a metadata file', async ({ page }) => {
+  const requests = recordRequests(page)
+  await open(page, 'images')
+  await expect.poll(() => visibleImages(page)).toEqual([1, 2, 3, 4])
+  await page.waitForLoadState('networkidle')
+  expect(requests.filter((path) => path.endsWith('.json'))).toEqual([])
+})
+
+test('thumbnails are named after the alt text in the metadata', async ({ page }) => {
+  await open(page, 'images')
+  await expect(page.getByRole('button', { name: 'A green portrait' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Image 3 of 4' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Image 2 of 4' })).toHaveCount(0)
+})
+
+test('shows images that lack resolutions', async ({ page }) => {
+  await open(page, 'missing-resolutions')
+  await expect.poll(() => visibleImages(page)).toEqual([1, 2, 3, 4])
+})
+
+test('deprecated Angular2ImageGalleryModule still provides gallery and viewer', async ({ page }) => {
+  await open(page, 'module')
+  await expect.poll(() => visibleImages(page)).toEqual(allImages)
+  await thumbnail(page, 3).click()
+  await expectViewerShows(page, 3)
+})
+
+test('fills the width of its container, also after only the container changed', async ({ page }) => {
+  await open(page, 'container')
+  await expect.poll(() => visibleImages(page)).toEqual(allImages)
+  // the page has the same space on both sides
+  const { left, right } = await firstRow(page)
+  expect(right).toBe(1280 - left)
+  await page.getByRole('button', { name: 'narrow container' }).click()
+  await expect.poll(() => firstRow(page)).toEqual({ left, right: left + 600 })
+})
+
+test('follows the window if it gets a little narrower and then as wide as before', async ({ page }) => {
+  await open(page, 'no-inputs')
+  await expect.poll(() => visibleImages(page)).toEqual(allImages)
+  const { left, right } = await firstRow(page)
+  await page.setViewportSize({ width: 1270, height: 720 })
+  await expect.poll(() => firstRow(page)).toEqual({ left, right: right - 10 })
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await expect.poll(() => firstRow(page)).toEqual({ left, right })
+})
+
+test.describe('on a display with two device pixels per px', () => {
+  test.use({ deviceScaleFactor: 2 })
+
+  test('large thumbnails are about as sharp as the display', async ({ page }) => {
+    await open(page, 'eager')
+    // the browser may pick a file that is a little smaller than the display, but not one of half its sharpness
+    await expect.poll(() => sharpness(page)).toBeGreaterThan(0.7)
+  })
 })

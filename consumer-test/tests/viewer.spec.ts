@@ -160,3 +160,26 @@ test('back button closes the viewer and stays on the page', async ({ page }) => 
   await expectViewerClosed(page)
   await expect(thumbnail(page, 3)).toBeVisible()
 })
+
+test('viewer shows images given by [images] and leaves them as they are', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text().split('\n')[0]))
+  page.on('pageerror', (error) => errors.push(error.message.split('\n')[0]))
+
+  // the metadata of this scenario is frozen
+  await open(page, 'images')
+  await openViewer(page, 2)
+  await page.keyboard.press('ArrowRight')
+  await expectViewerShows(page, 3)
+  await page.keyboard.press('Escape')
+  await expectViewerClosed(page)
+  expect(errors).toEqual([])
+})
+
+test('viewer opens an image that lacks resolutions', async ({ page }) => {
+  knownBug(4, 'the viewer reads all seven resolutions')
+  await open(page, 'missing-resolutions')
+  await openViewer(page, 1)
+  await page.keyboard.press('ArrowRight')
+  await expectViewerShows(page, 2)
+})

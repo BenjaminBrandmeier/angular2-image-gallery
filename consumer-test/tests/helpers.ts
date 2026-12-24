@@ -61,6 +61,56 @@ export const openViewer = async (page: Page, number: number) => {
   await expectViewerShows(page, number)
 }
 
+/** left and right edge of the first row of thumbnails, in px from the left edge of the page */
+export const firstRow = (page: Page) =>
+  page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('gallery img')].map((img) => img.getBoundingClientRect())
+    const row = boxes.filter(({ top }) => top === boxes[0].top)
+    return { left: Math.round(row[0].left), right: Math.round(row[row.length - 1].right) }
+  })
+
+/**
+ * The pixels of the least sharp thumbnail file in relation to the device pixels it covers: 1 is as sharp as the
+ * display, 0.5 half as sharp. 0 as long as a thumbnail is not loaded.
+ */
+export const sharpness = (page: Page) =>
+  page.evaluate(async () => {
+    const thumbnails = [...document.querySelectorAll('gallery img')].filter((img) => !img.currentSrc.startsWith('data:'))
+    const ratios = thumbnails.map(async (img) => {
+      if (!img.complete || !img.currentSrc) {
+        return 0
+      }
+      // naturalWidth of the thumbnail itself is already divided by the density the browser picked the file for
+      const file = new Image()
+      file.src = img.currentSrc
+      await file.decode()
+      return file.naturalWidth / (img.getBoundingClientRect().width * devicePixelRatio)
+    })
+    return Math.min(...(await Promise.all(ratios)))
+  })
+
+/** how often the first thumbnail changes its width within the next 30 frames */
+export const layoutChanges = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const thumbnail = document.querySelector('gallery img')!
+        const widths: number[] = []
+        const sample = () => {
+          widths.push(thumbnail.getBoundingClientRect().width)
+          if (widths.length < 30) {
+            requestAnimationFrame(sample)
+          } else {
+            resolve(widths.filter((width, i) => i > 0 && width !== widths[i - 1]).length)
+          }
+        }
+        sample()
+      })
+  )
+
+/** height of the content of the page, also if it is lower than the window */
+export const pageHeight = (page: Page) => page.evaluate(() => Math.ceil(document.documentElement.getBoundingClientRect().height))
+
 /** the X in the upper right corner */
 export const clickClose = (page: Page) => page.mouse.click(1247, 33)
 
