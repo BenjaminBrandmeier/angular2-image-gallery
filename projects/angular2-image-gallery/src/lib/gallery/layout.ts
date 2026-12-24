@@ -1,0 +1,50 @@
+export interface Size {
+  width: number
+  height: number
+}
+
+/** an image in the gallery: its position in the list of images and the size it is shown in, in px */
+export interface Thumbnail extends Size {
+  index: number
+}
+
+export interface Layout {
+  /** space between two images and between two rows, in px */
+  margin: number
+  rows: Thumbnail[][]
+}
+
+/**
+ * Arranges images in rows that fill the width of the container. An image joins a row as long as that brings the height
+ * of the row closer to the ideal height. The last row is not stretched and may be narrower or wider than the container.
+ *
+ * Only the ratio of the image sizes matters. The order of the calculations is the one of the versions up to
+ * 22.0.0-next.0, so the results are the same down to the last bit (see layout.characterization.spec.ts).
+ */
+export function layoutRows(images: readonly Size[], containerWidth: number, flexBorderSize: number, flexImageSize: number): Layout {
+  const margin = Math.round(Math.max(1, flexBorderSize * (containerWidth / 1920)))
+  const idealHeight = containerWidth / (80 / flexImageSize) + 100
+  const widths = images.map(({ width, height }) => width * (idealHeight / height))
+
+  /** the factor that makes the images from start to end fill the container, both at ideal height before */
+  const fit = (start: number, end: number) => {
+    let width = 0
+    for (let i = start; i < end; i++) {
+      width += widths[i]
+    }
+    return (containerWidth - (end - start - 1) * margin) / width
+  }
+  const distanceToIdealHeight = (start: number, end: number) => Math.abs(idealHeight - idealHeight * fit(start, end))
+
+  const rows: Thumbnail[][] = []
+  for (let start = 0, end = 1; start < images.length; start = end++) {
+    while (end < images.length && distanceToIdealHeight(start, end) > distanceToIdealHeight(start, end + 1)) {
+      end++
+    }
+    const scale = end < images.length ? fit(start, end) : 1
+    rows.push(
+      widths.slice(start, end).map((width, offset) => ({ index: start + offset, width: width * scale, height: idealHeight * scale }))
+    )
+  }
+  return { margin, rows }
+}
