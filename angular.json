@@ -17,10 +17,7 @@
               "base": "dist/angular2-image-gallery-demo"
             },
             "index": "src/index.html",
-            "polyfills": [
-              "zone.js",
-              "src/polyfills.ts"
-            ],
+            "polyfills": ["zone.js"],
             "tsConfig": "src/tsconfig.app.json",
             "assets": ["src/favicon.ico", "src/assets"],
             "styles": ["src/styles.css"],
@@ -38,7 +35,6 @@
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
-              "extractCss": true,
               "namedChunks": false,
               "aot": true,
               "extractLicenses": true
@@ -62,46 +58,10 @@
             "buildTarget": "angular2-image-gallery-demo:build"
           }
         },
-        "test": {
-          "builder": "@angular-devkit/build-angular:karma",
-          "options": {
-            "main": "src/test.ts",
-            "polyfills": "src/polyfills.ts",
-            "tsConfig": "src/tsconfig.spec.json",
-            "karmaConfig": "src/karma.conf.cjs",
-            "styles": ["src/styles.css"],
-            "scripts": [],
-            "assets": ["src/favicon.ico", "src/assets"]
-          }
-        },
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
             "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
-          }
-        }
-      }
-    },
-    "angular2-image-gallery-demo-e2e": {
-      "root": "e2e/",
-      "projectType": "application",
-      "architect": {
-        "e2e": {
-          "builder": "@angular-devkit/build-angular:protractor",
-          "options": {
-            "protractorConfig": "e2e/protractor.conf.js",
-            "devServerTarget": "angular2-image-gallery-demo:serve"
-          },
-          "configurations": {
-            "production": {
-              "devServerTarget": "angular2-image-gallery-demo:serve:production"
-            }
-          }
-        },
-        "lint": {
-          "builder": "@angular-eslint/builder:lint",
-          "options": {
-            "lintFilePatterns": ["e2e/**/*.ts"]
           }
         }
       }
@@ -113,7 +73,7 @@
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:ng-packagr",
+          "builder": "@angular/build:ng-packagr",
           "options": {
             "tsConfig": "projects/angular2-image-gallery/tsconfig.lib.json",
             "project": "projects/angular2-image-gallery/ng-package.json"
@@ -121,15 +81,14 @@
           "configurations": {
             "production": {
               "tsConfig": "projects/angular2-image-gallery/tsconfig.lib.prod.json"
-            }
+            },
+            "development": {}
           }
         },
         "test": {
-          "builder": "@angular-devkit/build-angular:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
-            "main": "projects/angular2-image-gallery/src/test.ts",
-            "tsConfig": "projects/angular2-image-gallery/tsconfig.spec.json",
-            "karmaConfig": "projects/angular2-image-gallery/karma.conf.cjs"
+            "tsConfig": "projects/angular2-image-gallery/tsconfig.spec.json"
           }
         },
         "lint": {

@@ -8,5 +8,5 @@
     "inlineSources": true,
     "types": []
   },
-  "exclude": ["../angular2-image-gallery/src/test.ts", "**/*.spec.ts"]
+  "exclude": ["**/*.spec.ts"]
 }
