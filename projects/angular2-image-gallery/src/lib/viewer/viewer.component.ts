@@ -52,8 +52,12 @@ export class ViewerComponent {
     source: () => this.gallery().viewerIndex(),
     computation: (index, previous) => Math.max(0, Math.min(index ?? previous?.value ?? 0, this.images().length - 1)),
   })
-  /** The carousel exists from the opening of the dialog until it has faded out. */
-  protected readonly shown = signal(false)
+  /**
+   * The carousel exists from the opening of the dialog until it has faded out. This is the number of the opening it
+   * belongs to, 0 if there is none: a viewer that is opened again while it fades out starts with a new carousel.
+   */
+  protected readonly shown = signal(0)
+  private openings = 0
   protected readonly status = computed(() => {
     const images = this.images()
     return this.shown() && images.length ? altText(images[this.index()], this.index(), images.length) : ''
@@ -123,7 +127,7 @@ export class ViewerComponent {
     // Unless Back closed the viewer, its entry still has to leave the history. That would undo the scrolling to a
     // thumbnail that is out of sight, so the focus moves after it.
     history?.close(() => gallery.focusThumbnail(index, history.scroll))
-    this.removal = setTimeout(() => this.shown.set(false), reducedMotion() ? 0 : fadeOut)
+    this.removal = setTimeout(() => this.shown.set(0), reducedMotion() ? 0 : fadeOut)
   }
 
   private open(): void {
@@ -137,7 +141,7 @@ export class ViewerComponent {
     dialog.showModal()
     // not the first button: Enter would close the viewer right away, and the arrow keys work from here as well
     dialog.focus()
-    this.shown.set(true)
+    this.shown.set(++this.openings)
   }
 }
 

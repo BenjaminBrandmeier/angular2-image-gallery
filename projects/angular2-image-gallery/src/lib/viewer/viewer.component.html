@@ -1,5 +1,5 @@
 <dialog #dialog tabindex="-1" aria-label="Image viewer" (close)="closed()">
-  @if (shown()) {
+  @for (opening of shown() ? [shown()] : []; track opening) {
     <viewer-carousel [images]="images()" [index]="index()" (indexChange)="show($event)" />
   }
 
