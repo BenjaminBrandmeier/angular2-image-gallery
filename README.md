@@ -141,6 +141,16 @@ If you experience any other issues, please raise an issue on GitHub.
 
 ## Changelog
 
+### 21.0.1
+
+* Fix images not showing up until the first scroll and the viewer lagging behind in zoneless apps
+* Fix `<gallery>` staying empty without any parameters
+* Fix `data.json` being loaded again whenever a parameter changes
+* Fix arrow keys, Home, End and Escape being blocked on the whole page while the viewer is closed
+* Fix convert script failing because of missing dependencies
+* Declare `@angular/animations`, `@angular/platform-browser` and `rxjs` as peer dependencies
+* Document the required providers and the `public/` folder
+
 ### 21.0.0
 
 * Angular 21 support
