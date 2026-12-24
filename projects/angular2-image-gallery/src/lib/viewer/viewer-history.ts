@@ -1,6 +1,8 @@
 const marker = 'angular2ImageGalleryViewer'
 /** how long the page is kept from being scrolled after a step in the history, in ms */
 const holdTime = 500
+/** the entries of the viewers that are open right now, on the whole page */
+const taken = new Set<string>()
 
 /**
  * Lets Back close the viewer instead of leaving the page: an entry in the history of the browser for as long as the
@@ -47,6 +49,7 @@ export class ViewerHistory {
     clearTimeout(this.backTimer)
     this.held?.release()
     this.stopWaiting?.()
+    this.giveUpEntry()
   }
 
   /**
@@ -66,7 +69,7 @@ export class ViewerHistory {
     } else if (!this.entry && !this.stopWaiting) {
       // older browsers do not tell: there the entry is added right away
       const { userActivation } = this.window.navigator as { userActivation?: UserActivation }
-      if (userActivation?.isActive ?? true) {
+      if (this.leftBehind() || (userActivation?.isActive ?? true)) {
         this.addEntry()
       } else {
         this.waitForUser()
@@ -74,13 +77,34 @@ export class ViewerHistory {
     }
   }
 
+  /**
+   * The entry the history is on, if it is the one of a viewer that is gone: a reload keeps it, and the user can come
+   * back to it with Forward after the viewer was closed.
+   */
+  private leftBehind(): string | undefined {
+    const id: unknown = this.window.history.state?.[marker]
+    return typeof id === 'string' && !taken.has(id) ? id : undefined
+  }
+
+  /** The viewer gets its entry: the one a viewer left behind if the history is on it, a new one otherwise. */
   private addEntry(): void {
     const { history, location } = this.window
     const state: unknown = history.state
-    this.entry = { id: `${Date.now()}-${Math.random()}`, url: location.href }
-    history.pushState({ ...(typeof state === 'object' ? state : undefined), [marker]: this.entry.id }, '')
+    const id = this.leftBehind()
+    this.entry = { id: id ?? `${Date.now()}-${Math.random()}`, url: location.href }
+    if (!id) {
+      history.pushState({ ...(typeof state === 'object' ? state : undefined), [marker]: this.entry.id }, '')
+    }
+    taken.add(this.entry.id)
     this.url = location.href
     this.onEntry = true
+  }
+
+  private giveUpEntry(): void {
+    if (this.entry) {
+      taken.delete(this.entry.id)
+      this.entry = undefined
+    }
   }
 
   private waitForUser(): void {
@@ -109,7 +133,7 @@ export class ViewerHistory {
   close(then: () => void): void {
     const { history, location } = this.window
     const entry = this.entry
-    this.entry = undefined
+    this.giveUpEntry()
     this.stopWaiting?.()
     // After a navigation of the app the entry is not the current one any more. It stays where it is then.
     if (entry && history.state?.[marker] === entry.id && location.href === entry.url) {
@@ -138,7 +162,7 @@ export class ViewerHistory {
       setTimeout(() => this.backArrived())
     } else if (this.entry && id !== this.entry.id) {
       // the user left the entry of the viewer
-      this.entry = undefined
+      this.giveUpEntry()
       this.onBack()
     }
   }

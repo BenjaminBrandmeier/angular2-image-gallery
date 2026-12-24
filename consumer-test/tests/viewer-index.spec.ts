@@ -481,6 +481,22 @@ test.describe('on a page that the user has not touched yet', () => {
     })
   }
 
+  test('viewer that a reload opens again is on the entry it had: Back closes it, the next Back leaves the page', async ({ page }) => {
+    await startInViewer(page)
+    await page.keyboard.press('ArrowRight')
+    await expectViewerShows(page, 6)
+
+    await page.reload()
+    await expectViewerShows(page, 5)
+    await page.keyboard.press('ArrowRight')
+    await expectViewerShows(page, 6)
+    await page.goBack()
+    await expectViewerClosed(page)
+    await expect(page).toHaveURL(/scenario=viewer-index/)
+    await page.goBack()
+    await expect(page).toHaveURL(/scenario=default$/)
+  })
+
   test('after a swipe in a viewer that the page opened by itself, Back closes the viewer', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'needs the browser to scroll for a finger')
     await startInViewer(page)

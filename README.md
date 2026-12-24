@@ -146,7 +146,7 @@ A number beyond the list shows the nearest image. Anything that is not a number 
 
 The index is a position in the list and not the identity of an image: when the list changes, the same index shows another image.
 
-A viewer that your code opens while the page loads has no entry in the browser history yet, Back leaves the page. With the first thing the user does in the viewer it gets its entry, and Back closes it.
+A viewer that your code opens while the page loads has no entry in the browser history yet: Back does what it does on any page that was just opened, in most browsers it leaves the page. With the first thing the user does in the viewer it gets its entry, and Back closes the viewer.
 
 #### Links that lead straight into the viewer
 
@@ -165,7 +165,7 @@ protected readonly shown = linkedSignal(() => this.image())
 <gallery [(viewerIndex)]="shown"></gallery>
 ```
 
-`shown()` is the image the viewer is on, which is what a link to share needs. Do not navigate with the router whenever it changes to keep the URL up to date: as long as the viewer is open it has an entry of its own in the browser history, and a navigation that replaces the URL replaces that entry.
+`shown()` is the image the viewer is on, which is what a link to share needs. Do not navigate with the router whenever it changes to keep the URL up to date: as long as the viewer is open it has an entry of its own in the browser history, and a navigation that replaces the URL replaces that entry. The parameter therefore stays in the URL after the viewer was closed: a reload opens the viewer again, and a link to the URL the page is on already does nothing.
 
 ### Passing the images to the gallery
 

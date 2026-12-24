@@ -156,6 +156,50 @@ describe('ViewerHistory', () => {
     expect(scrollTo).not.toHaveBeenCalled()
   })
 
+  it('takes over the entry that a reload left behind, instead of adding one more', async () => {
+    viewerHistory.open()
+    const state: unknown = history.state
+    viewerHistory.destroy()
+    // the page is loaded again while the viewer is open, and the viewer opens again
+    viewerHistory = new ViewerHistory(() => closedByBack++, window)
+    const added = vi.spyOn(history, 'pushState')
+
+    viewerHistory.open()
+
+    expect(added).not.toHaveBeenCalled()
+    expect(history.state).toEqual(state)
+    // one step back closes the viewer and is on the page
+    await step(() => history.back())
+    expect(closedByBack).toBe(1)
+    expect(history.state).toEqual({ app: 'state' })
+  })
+
+  it('takes over its old entry when the user came back to it with Forward', async () => {
+    viewerHistory.open()
+    await step(() => history.back())
+    await step(() => history.forward())
+    const added = vi.spyOn(history, 'pushState')
+    const then = vi.fn()
+
+    viewerHistory.open()
+    expect(added).not.toHaveBeenCalled()
+    await step(() => viewerHistory.close(then))
+
+    expect(then).toHaveBeenCalledOnce()
+    expect(history.state).toEqual({ app: 'state' })
+  })
+
+  it('adds an entry of its own on top of the one of another viewer that is open', () => {
+    const other = new ViewerHistory(() => {}, window)
+    other.open()
+    const added = vi.spyOn(history, 'pushState')
+
+    viewerHistory.open()
+
+    expect(added).toHaveBeenCalledOnce()
+    other.destroy()
+  })
+
   describe('in a browser that tells whether the user is active', () => {
     const userIs = (isActive: boolean) => Object.defineProperty(navigator, 'userActivation', { value: { isActive }, configurable: true })
     const key = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key }))
@@ -205,6 +249,21 @@ describe('ViewerHistory', () => {
         expect(closedByBack).toBe(1)
       }
     )
+
+    it('takes over the entry that a reload left behind without waiting for the user', async () => {
+      userIs(true)
+      viewerHistory.open()
+      viewerHistory.destroy()
+      viewerHistory = new ViewerHistory(() => closedByBack++, window)
+      added.mockClear()
+      userIs(false)
+
+      viewerHistory.open()
+
+      expect(added).not.toHaveBeenCalled()
+      await step(() => history.back())
+      expect(closedByBack).toBe(1)
+    })
 
     it('adds no entry for Escape, which closes the viewer', () => {
       userIs(false)
