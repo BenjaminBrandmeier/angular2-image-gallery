@@ -70,6 +70,32 @@ describe('ZoomGestures', () => {
     expect(slide(stage, 1).classList.contains('zoomed')).toBe(false)
   })
 
+  it('zooms in and out by steps of the keyboard, and back to the whole image', () => {
+    gestures.zoomBy(1)
+    expect(image(stage, 0).style.transform).toContain('scale(1.5)')
+    gestures.zoomBy(1)
+    expect(image(stage, 0).style.transform).toContain('scale(2.25)')
+    expect(stage.magnify).toHaveBeenLastCalledWith(0, 2.25)
+
+    gestures.zoomBy(-1)
+    expect(image(stage, 0).style.transform).toContain('scale(1.5)')
+    gestures.zoomBy(0)
+    expect(image(stage, 0).style.transform).toBe('')
+    expect(slide(stage, 0).classList.contains('zoomed')).toBe(false)
+  })
+
+  it('stops at six times and at the whole image, however often the keys are pressed', () => {
+    for (let i = 0; i < 10; i++) {
+      gestures.zoomBy(1)
+    }
+    expect(image(stage, 0).style.transform).toContain('scale(6)')
+
+    for (let i = 0; i < 10; i++) {
+      gestures.zoomBy(-1)
+    }
+    expect(image(stage, 0).style.transform).toBe('')
+  })
+
   it('does nothing with a single click', () => {
     image(stage, 0).dispatchEvent(new MouseEvent('click', { bubbles: true }))
 

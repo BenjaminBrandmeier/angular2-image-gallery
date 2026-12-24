@@ -5,6 +5,8 @@ import { clampView, leaving, Point, reach, rubber, unzoomed, View, zoomAround } 
 /** an image is at most this many times as large as it fits into the viewer */
 const maxZoom = 6
 const doubleTapZoom = 2.5
+/** one step of the keyboard makes the image this many times as large or as small */
+const keyZoom = 1.5
 /** how far beyond its edge a zoomed image has to be pulled to move on to its neighbour, in px */
 const leaveAfter = 60
 /** a tap moves less than this many px and takes less than this many ms, the second tap of two follows within as many */
@@ -42,8 +44,8 @@ type Gesture =
   | { kind: 'rest' }
 
 /**
- * Zooming an image of the viewer and moving the zoomed image: pinch and double tap, the mouse wheel with ctrl and the
- * double click.
+ * Zooming an image of the viewer and moving the zoomed image: pinch and double tap, the mouse wheel with ctrl, the
+ * double click and steps for the keyboard.
  *
  * The carousel keeps scrolling natively as long as no image is zoomed. Two fingers on the image in the middle start a
  * pinch: from the second finger on the browser is kept from scrolling. The zoom is a `transform` of the image. While
@@ -120,6 +122,18 @@ export class ZoomGestures {
       this.img = undefined
       // back on a slide that was left zoomed a moment ago
       this.unzoom(index)
+    })
+  }
+
+  /** A step of the keyboard: in (1) or out (-1) around the middle of the screen, or back to the image as it fits (0). */
+  zoomBy(direction: 1 | 0 | -1): void {
+    this.safely(() => {
+      if (!this.ready()) {
+        return
+      }
+      this.zoomed()
+      const zoom = direction ? Math.max(1, Math.min(this.view.zoom * keyZoom ** direction, maxZoom)) : 1
+      this.animate(this.clamped(zoomAround(this.view, zoom, { x: 0, y: 0 })), 150)
     })
   }
 

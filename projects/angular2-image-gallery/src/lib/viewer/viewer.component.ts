@@ -23,6 +23,8 @@ import { ViewerHistory } from './viewer-history'
 const fadeOut = 200
 /** keys that would scroll the page behind the viewer */
 const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ']
+/** keys that zoom the image: in, out, and back to the whole image. On many keyboards + is typed with the key of =. */
+const zoomKeys: Record<string, 1 | 0 | -1> = { '+': 1, '=': 1, '-': -1, '0': 0 }
 /** The open viewers of the page. The last one is on top of the others and the one the keyboard belongs to. */
 const openViewers: ViewerComponent[] = []
 
@@ -44,6 +46,7 @@ export class ViewerComponent {
   readonly gallery = input.required<GalleryComponent>()
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog')
+  private readonly carousel = viewChild(ViewerCarouselComponent)
   private readonly document = inject(DOCUMENT)
   private readonly zone = inject(NgZone)
   private history?: ViewerHistory
@@ -147,6 +150,9 @@ export class ViewerComponent {
     if (event.key in targets) {
       event.preventDefault()
       this.show(targets[event.key])
+    } else if (event.key in zoomKeys) {
+      event.preventDefault()
+      this.carousel()?.zoom(zoomKeys[event.key])
     } else if (scrollKeys.includes(event.key) && !(event.key === ' ' && event.target instanceof HTMLButtonElement)) {
       event.preventDefault()
     }

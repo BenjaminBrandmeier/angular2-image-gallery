@@ -173,6 +173,11 @@ export class ViewerCarouselComponent {
     return fit(this.sources()[index].ratio, this.box())
   }
 
+  /** Zooms the image in the middle by a step: in (1), out (-1), or back to the image as it fits (0). */
+  zoom(direction: 1 | 0 | -1): void {
+    this.gestures?.zoomBy(direction)
+  }
+
   /** The image of a slide is shown `zoom` times as large as it fits. */
   magnify(index: number, zoom: number): void {
     const magnified = this.magnified()

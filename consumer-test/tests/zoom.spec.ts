@@ -208,6 +208,33 @@ test('drag of a zoomed image that the browser takes away puts the image back and
   await expect.poll(() => zoom(page)).toBe(1)
 })
 
+test('keyboard zooms in and out by steps, and back to the whole image', async ({ page }) => {
+  await open(page, 'default')
+  await openViewer(page, 3)
+
+  await page.keyboard.press('+')
+  await expect.poll(() => zoom(page)).toBe(1.5)
+  await page.keyboard.press('=')
+  await expect.poll(() => zoom(page)).toBe(2.25)
+  // around the middle of the screen
+  expect((await imageInTheMiddle(page)).x).toBeCloseTo(640, 0)
+  await page.keyboard.press('-')
+  await expect.poll(() => zoom(page)).toBe(1.5)
+  await page.keyboard.press('0')
+  await expect.poll(() => zoom(page)).toBe(1)
+
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('+')
+  }
+  await expect.poll(() => zoom(page)).toBe(6)
+  // the arrow keys still lead to the next image, which is not zoomed
+  await page.keyboard.press('ArrowRight')
+  await expectViewerShows(page, 4)
+  await expect.poll(() => zoom(page)).toBe(1)
+  await page.keyboard.press('Escape')
+  await expectViewerClosed(page)
+})
+
 test.describe('with real touch input', () => {
   // these need the browser to scroll for the fingers, which only Chromium can be told to do
   test.skip(({ browserName }) => browserName !== 'chromium')

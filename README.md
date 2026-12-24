@@ -113,7 +113,7 @@ All parameters are optional.
 
 The images in the gallery are buttons. Screen readers announce them as "Image 3 of 42", or with the `alt` text of the image if its metadata has one.
 
-A click on an image opens the viewer, a dialog above the page. Swipe, drag with the mouse or use the arrow keys, Home and End to move through the images. Pinch, double tap or double click an image to zoom in, with a mouse also Ctrl and the wheel. A zoomed image is moved with one finger or the mouse, pulling it beyond its edge leads to the next image. Escape and the Back button of the browser close the viewer.
+A click on an image opens the viewer, a dialog above the page. Swipe, drag with the mouse or use the arrow keys, Home and End to move through the images. Pinch, double tap or double click an image to zoom in, with a mouse also Ctrl and the wheel, with the keyboard `+`, `-` and `0`. A zoomed image is moved with one finger or the mouse, pulling it beyond its edge leads to the next image. Escape and the Back button of the browser close the viewer.
 
 ## Different use cases
 ### Placing the viewer yourself
