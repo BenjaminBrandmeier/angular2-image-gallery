@@ -33,27 +33,10 @@ Follow the instructions: [http://www.graphicsmagick.org/README.html#installation
 #### 2. Install dependencies
 
 ```bash
-npm install angular2-image-gallery@next @angular/animations@22 --save
+npm install angular2-image-gallery@next --save
 ```
 
-If npm fails with `ERESOLVE`, your app uses an older Angular 22 release. Install `@angular/animations` in exactly the version of your `@angular/core` first, then run the command again without it:
-
-```bash
-npm install @angular/animations@<version of your @angular/core> --save
-```
-
-#### 3. Add the provider and import the gallery
-
-Add `provideAnimations()` to the providers in your `app.config.ts`. The viewer needs it to show images.
-
-```typescript
-import { provideAnimations } from '@angular/platform-browser/animations'
-
-providers: [
-  ...,
-  provideAnimations(),
-],
-```
+#### 3. Import the gallery
 
 Import the gallery in your component.
 
@@ -66,7 +49,7 @@ imports: [
 ],
 ```
 
-If your app is based on NgModules, add `GalleryComponent` and `BrowserAnimationsModule` to the imports of your `AppModule` instead.
+If your app is based on NgModules, add `GalleryComponent` to the imports of your `AppModule` instead.
 
 `Angular2ImageGalleryModule` still works, but it is deprecated.
 
@@ -127,6 +110,8 @@ All parameters are optional.
 * **[lazyLoadGalleryImages]** allows to disable lazy loading of gallery images. All images will be loaded at once when set to false. Defaults to true.
 
 The images in the gallery are buttons. Screen readers announce them as "Image 3 of 42", or with the `alt` text of the image if its metadata has one.
+
+A click on an image opens the viewer, a dialog above the page. Swipe, drag with the mouse or use the arrow keys, Home and End to move through the images. Escape and the Back button of the browser close it.
 
 ## Different use cases
 ### Placing the viewer yourself
