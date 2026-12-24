@@ -163,7 +163,12 @@ async function createApps() {
   return dir
 }
 
-const dir = options.dir ? path.resolve(options.dir) : await createApps()
+const dir = options.dir
+  ? path.resolve(options.dir)
+  : await createApps().catch((error) => {
+      console.error(error.message)
+      process.exit(1)
+    })
 const playwright = spawn('npx', ['playwright', 'test', '--config', here, ...playwrightArgs], {
   cwd: repo,
   stdio: 'inherit',
