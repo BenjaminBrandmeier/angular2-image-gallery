@@ -1,0 +1,17 @@
+<div #scroller class="carousel" role="group" aria-label="Images" tabindex="0" [style.gap.px]="gap">
+  @for (slide of slides(); track $index) {
+    <div class="slide" [attr.aria-hidden]="$index === index() ? null : 'true'">
+      @if (slide) {
+        <img
+          draggable="false"
+          [style.width.px]="slide.width"
+          [style.height.px]="slide.height"
+          [style.background-image]="slide.placeholder"
+          [sizes]="slide.sizes"
+          [srcset]="slide.srcset"
+          [src]="slide.src"
+          [alt]="slide.alt" />
+      }
+    </div>
+  }
+</div>

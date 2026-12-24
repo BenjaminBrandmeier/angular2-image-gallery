@@ -24,3 +24,6 @@ export const srcset = (image: ImageMetadata) =>
     // a blank would end the url
     .map(({ path, width }) => `${path.replace(/ /g, '%20')} ${width}w`)
     .join(', ')
+
+/** what a screen reader says for an image: its own description, or its place in the gallery */
+export const altText = (image: ImageMetadata, index: number, count: number) => image.alt || `Image ${index + 1} of ${count}`

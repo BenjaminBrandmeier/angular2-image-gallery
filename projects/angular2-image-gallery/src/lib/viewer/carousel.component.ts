@@ -1,0 +1,351 @@
+import {
+  afterNextRender,
+  afterRenderEffect,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  model,
+  NgZone,
+  signal,
+  viewChild,
+} from '@angular/core'
+import { altText, ImageMetadata, resolutionsBySize, srcset } from '../data/image-metadata'
+import { Size } from '../gallery/layout'
+import { fit, isNear, nearestSlide, slideAfterDrag } from './carousel-math'
+
+/** space between two slides in px */
+export const gap = 24
+/** how long the active slide is defended after the carousel got another width, in ms */
+const guardTime = 1500
+
+interface Drag {
+  pointer: number
+  /** where the mouse and the carousel were when the button went down */
+  x: number
+  scrollLeft: number
+  slide: number
+  /** a click is not a drag */
+  moved: boolean
+  samples: { time: number; x: number }[]
+}
+
+/**
+ * The images of the viewer side by side. The browser scrolls them and snaps to one image at a time (CSS scroll snap):
+ * swiping, momentum and trackpads are its business. This component keeps `index` and the scroll position in step,
+ * renders the images near the one in sight and lets a mouse drag the slides.
+ *
+ * The viewer around it knows nothing but `images` and `index`. Zooming and panning an image are not part of this
+ * component. A unit for that listens to the gestures on `element` and builds on `size`, `slide()`, `fitted()`,
+ * `aligned()` and `index`, which it sets to move on to another image.
+ */
+@Component({
+  selector: 'viewer-carousel',
+  templateUrl: './carousel.component.html',
+  styleUrl: './carousel.component.sass',
+})
+export class ViewerCarouselComponent {
+  readonly images = input.required<readonly ImageMetadata[]>()
+  /** The image in the middle. Set it to go there, the carousel sets it when the user moved on to another image. */
+  readonly index = model.required<number>()
+
+  protected readonly gap = gap
+  private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller')
+  private readonly zone = inject(NgZone)
+  private readonly box = signal<Size>({ width: 0, height: 0 })
+  /** The size of the carousel and of every slide in px, 0 until it is rendered. Two slides are `gap` apart. */
+  readonly size = this.box.asReadonly()
+  /** the slide in the middle right now, which is not `index` while the carousel is on its way there */
+  private readonly inSight = signal<number | undefined>(undefined)
+
+  /** everything about the images that does not depend on the size of the carousel */
+  private readonly sources = computed(() =>
+    this.images().map((image, index, { length }) => {
+      const resolutions = resolutionsBySize(image)
+      const largest = resolutions[resolutions.length - 1]
+      return {
+        alt: altText(image, index, length),
+        ratio: largest.width / largest.height,
+        src: resolutions[0].path,
+        srcset: srcset(image),
+        // a quote or a backslash would end the string
+        placeholder: `url("${resolutions[0].path.replace(/["\\]/g, '\\$&')}")`,
+      }
+    })
+  )
+
+  /** one entry per image, filled for the images that are in the DOM */
+  protected readonly slides = computed(() => {
+    const box = this.box()
+    const index = this.index()
+    const inSight = this.inSight()
+    return this.sources().map((source, slide) => {
+      if (!box.width || !isNear(slide, index, inSight ?? index)) {
+        return undefined
+      }
+      const size = fit(source.ratio, box)
+      return { ...source, ...size, sizes: `${Math.ceil(size.width)}px` }
+    })
+  })
+
+  /** the slide the carousel rests on or is on its way to */
+  private current = 0
+  /** set while the carousel scrolls to a slide by itself: the slides it passes are not the user's choice */
+  private target?: number
+  private ready = false
+  private frame = 0
+  private guardUntil = 0
+  private guardTimer?: ReturnType<typeof setTimeout>
+  private lastCorrection = 0
+  private drag?: Drag
+  /** ends the animation that follows a drag */
+  private settle?: () => void
+
+  constructor() {
+    const destroyRef = inject(DestroyRef)
+    afterNextRender(() => {
+      const element = this.element
+      const observer = new ResizeObserver(() => this.resized())
+      this.current = this.index()
+      this.resized()
+      this.ready = true
+      // these events come with every frame, none of them is a reason to check the app for changes
+      this.zone.runOutsideAngular(() => {
+        observer.observe(element)
+        element.addEventListener('scroll', this.onScroll, { passive: true })
+        element.addEventListener('touchstart', this.userScrolls, { passive: true })
+        element.addEventListener('wheel', this.userScrolls, { passive: true })
+        element.addEventListener('pointerdown', this.onPointerDown)
+        element.addEventListener('pointermove', this.onPointerMove)
+        element.addEventListener('pointerup', this.onPointerUp)
+        element.addEventListener('pointercancel', this.onPointerUp)
+      })
+      destroyRef.onDestroy(() => {
+        observer.disconnect()
+        cancelAnimationFrame(this.frame)
+        clearTimeout(this.guardTimer)
+        this.settle?.()
+      })
+    })
+
+    afterRenderEffect(() => {
+      const index = this.index()
+      // other images are other slides
+      this.images()
+      if (this.ready && index !== this.current) {
+        this.goTo(index)
+      }
+    })
+  }
+
+  // ---- for a unit that zooms and pans the image of a slide ----
+
+  /** the element that scrolls, with one child per slide */
+  get element(): HTMLElement {
+    return this.scroller().nativeElement
+  }
+
+  /** the element of a slide, its image is inside as long as the slide is near the one in sight */
+  slide(index: number): HTMLElement | undefined {
+    return this.element.children[index] as HTMLElement | undefined
+  }
+
+  /** the size of an image that fills the carousel, in px */
+  fitted(index: number): Size {
+    return fit(this.sources()[index].ratio, this.box())
+  }
+
+  /** whether the carousel rests on the slide of `index`, and is not on its way between two slides */
+  aligned(): boolean {
+    return Math.abs(this.element.scrollLeft - this.current * this.step) <= 2
+  }
+
+  // ---- scroll position and index ----
+
+  /** distance between two slides */
+  private get step(): number {
+    return this.box().width + gap
+  }
+
+  private goTo(index: number): void {
+    const next = Math.abs(index - this.current) === 1
+    const left = index * this.step
+    this.current = index
+    this.guardUntil = 0
+    if (next && !reducedMotion()) {
+      this.target = index
+      this.element.scrollTo({ left, behavior: 'smooth' })
+    } else {
+      this.target = undefined
+      this.element.scrollLeft = left
+    }
+  }
+
+  private readonly onScroll = () => {
+    this.frame ||= requestAnimationFrame(() => {
+      this.frame = 0
+      this.scrolled()
+    })
+  }
+
+  private scrolled(): void {
+    if (!this.box().width) {
+      return
+    }
+    const nearest = nearestSlide(this.element.scrollLeft, this.step, this.images().length)
+    this.inSight.set(nearest)
+    if (this.target !== undefined) {
+      if (nearest === this.target) {
+        this.target = undefined
+      }
+    } else if (nearest !== this.current) {
+      if (performance.now() < this.guardUntil) {
+        this.correct()
+      } else {
+        this.current = nearest
+        this.index.set(nearest)
+      }
+    }
+  }
+
+  /** from here on every movement of the carousel is what the user wants */
+  private readonly userScrolls = () => {
+    this.guardUntil = 0
+    this.target = undefined
+  }
+
+  // ---- size ----
+
+  private resized(): void {
+    const element = this.element
+    const size = { width: element.clientWidth, height: element.clientHeight }
+    const widthChanged = size.width !== this.box().width
+    if (!widthChanged && size.height === this.box().height) {
+      return
+    }
+    this.box.set(size)
+    // If only the height changed, as when the address bar of a phone moves, the slides are where they were.
+    if (widthChanged && size.width) {
+      // The scroll position in px belongs to another slide now.
+      this.target = undefined
+      element.scrollLeft = this.current * this.step
+      // A snap animation that was still running goes on towards its old position in px and ends on another slide,
+      // whatever the scroll position is set to in the meantime. Until that is over the active slide stays ours.
+      this.guardUntil = performance.now() + guardTime
+      clearTimeout(this.guardTimer)
+      this.guardTimer = setTimeout(() => {
+        if (this.guardUntil) {
+          this.guardUntil = 0
+          this.align()
+        }
+      }, guardTime)
+    }
+  }
+
+  private correct(): void {
+    const now = performance.now()
+    // not with every frame: the animation of the browser would answer each time
+    if (now - this.lastCorrection >= 100) {
+      this.lastCorrection = now
+      this.align()
+    }
+  }
+
+  private align(): void {
+    const left = this.current * this.step
+    if (Math.abs(this.element.scrollLeft - left) > 1.5) {
+      this.element.scrollLeft = left
+    }
+  }
+
+  // ---- dragging with the mouse: touch and trackpads scroll by themselves ----
+
+  private readonly onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) {
+      return
+    }
+    // no text selection and no dragging of the image file
+    event.preventDefault()
+    this.settle?.()
+    this.userScrolls()
+    this.drag = {
+      pointer: event.pointerId,
+      x: event.clientX,
+      scrollLeft: this.element.scrollLeft,
+      slide: this.current,
+      moved: false,
+      samples: [],
+    }
+  }
+
+  private readonly onPointerMove = (event: PointerEvent) => {
+    const drag = this.drag
+    if (drag?.pointer !== event.pointerId) {
+      return
+    }
+    const element = this.element
+    if (!drag.moved) {
+      if (Math.abs(event.clientX - drag.x) < 5) {
+        return
+      }
+      drag.moved = true
+      // keeps the events coming while the mouse is above a button or outside of the window
+      element.setPointerCapture(event.pointerId)
+      // set right here and not by the template: the next line needs it
+      element.classList.add('dragging')
+    }
+    drag.samples = [...drag.samples.filter(({ time }) => event.timeStamp - time < 100), { time: event.timeStamp, x: event.clientX }]
+    element.scrollLeft = drag.scrollLeft + drag.x - event.clientX
+  }
+
+  private readonly onPointerUp = (event: PointerEvent) => {
+    const drag = this.drag
+    if (drag?.pointer !== event.pointerId) {
+      return
+    }
+    this.drag = undefined
+    if (!drag.moved) {
+      return
+    }
+    const element = this.element
+    const [first] = drag.samples
+    const last = drag.samples[drag.samples.length - 1]
+    const velocity = last.time > first.time ? (first.x - last.x) / (last.time - first.time) : 0
+    const canceled = event.type === 'pointercancel'
+    const slide = canceled
+      ? drag.slide
+      : slideAfterDrag(drag.slide, drag.x - event.clientX, velocity, this.box().width, this.images().length)
+    const left = slide * this.step
+    this.current = slide
+    this.index.set(slide)
+    // The browser snaps again once the slide is in place, earlier it would jump there.
+    const snap = () => {
+      this.settle?.()
+      element.scrollLeft = left
+      element.classList.remove('dragging')
+      this.target = undefined
+    }
+    if (reducedMotion()) {
+      snap()
+      return
+    }
+    const arrived = () => {
+      if (Math.abs(element.scrollLeft - left) < 1) {
+        snap()
+      }
+    }
+    const timer = setTimeout(snap, 600)
+    this.settle = () => {
+      clearTimeout(timer)
+      element.removeEventListener('scroll', arrived)
+      this.settle = undefined
+    }
+    this.target = slide
+    element.addEventListener('scroll', arrived, { passive: true })
+    element.scrollTo({ left, behavior: 'smooth' })
+  }
+}
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches

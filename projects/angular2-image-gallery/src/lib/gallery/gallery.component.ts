@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http'
-import { Component, computed, effect, ElementRef, inject, input, InputSignal, output, signal, viewChild } from '@angular/core'
-import { ImageMetadata, resolutionsBySize, srcset } from '../data/image-metadata'
+import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, output, signal, viewChild } from '@angular/core'
+import { altText, ImageMetadata, resolutionsBySize, srcset } from '../data/image-metadata'
 import { ViewerComponent } from '../viewer/viewer.component'
 import { elementWidth } from './element-width'
 import { layoutRows } from './layout'
@@ -23,12 +23,12 @@ export class GalleryComponent {
    * The images to show. `null` means that they are not there yet, as with the async pipe: the gallery stays empty.
    * Without this input the gallery loads the metadata file written by the convert script.
    */
-  // the type is spelled out because the library is not compiled with strictNullChecks yet, which would drop null from it
-  readonly images: InputSignal<readonly ImageMetadata[] | null | undefined> = input<readonly ImageMetadata[] | null>()
+  readonly images = input<readonly ImageMetadata[] | null>()
 
   readonly viewerChange = output<boolean>()
 
   private readonly http = inject(HttpClient)
+  private readonly injector = inject(Injector)
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container')
   private readonly width = elementWidth(this.container)
   private readonly loadedImages = signal<readonly ImageMetadata[]>([])
@@ -52,7 +52,7 @@ export class GalleryComponent {
   /** everything about the images that does not depend on the width of the gallery */
   private readonly thumbnails = computed(() =>
     this.allImages().map((image, index, { length }) => ({
-      alt: image.alt || `Image ${index + 1} of ${length}`,
+      alt: altText(image, index, length),
       background: image.dominantColor,
       smallest: resolutionsBySize(image)[0],
       srcset: srcset(image),
@@ -101,8 +101,45 @@ export class GalleryComponent {
 
   /** Closes the viewer of this gallery. */
   closeViewer(): void {
-    this.shownImage.set(undefined)
-    this.viewerChange.emit(false)
+    if (this.shownImage() !== undefined) {
+      this.shownImage.set(undefined)
+      this.viewerChange.emit(false)
+    }
+  }
+
+  /**
+   * The viewer moved on to another image.
+   * @internal
+   */
+  viewerShows(index: number): void {
+    if (this.shownImage() !== undefined) {
+      this.shownImage.set(index)
+    }
+  }
+
+  /**
+   * Moves the focus to the thumbnail of an image, on whichever page of the gallery it is. That may scroll the page,
+   * so it happens inside of `scroll`.
+   * @internal
+   */
+  focusThumbnail(index: number, scroll: (action: () => void) => void): void {
+    const row = this.layout().rows.findIndex((thumbnails) => thumbnails.some((thumbnail) => thumbnail.index === index))
+    if (row === -1) {
+      return
+    }
+    this.page.set(Math.floor(row / this.maxRowsPerPage()))
+    afterNextRender(
+      () => {
+        const first = this.rows()[0][0].index
+        const thumbnail = this.container().nativeElement.querySelectorAll<HTMLElement>('.thumbnail')[index - first]
+        scroll(() => {
+          // Not left to focus(): some browsers scroll for it later, when it cannot be told from someone else's scrolling.
+          thumbnail?.focus({ preventScroll: true })
+          thumbnail?.scrollIntoView({ block: 'nearest' })
+        })
+      },
+      { injector: this.injector }
+    )
   }
 
   protected openViewer(index: number): void {

@@ -1,4 +1,4 @@
-import { ImageMetadata, resolutionsBySize, srcset } from './image-metadata'
+import { altText, ImageMetadata, resolutionsBySize, srcset } from './image-metadata'
 
 const image: ImageMetadata = {
   resolutions: {
@@ -25,5 +25,15 @@ describe('srcset', () => {
     expect(srcset(image)).toBe(
       'gallery/preview_xxs/my%20photo.jpg 500w, gallery/raw/my%20photo.jpg 800w, gallery/preview_xs/my%20photo.jpg 1024w'
     )
+  })
+})
+
+describe('altText', () => {
+  it('is the description of the image, if it has one', () => {
+    expect(altText({ ...image, alt: 'A green portrait' }, 2, 42)).toBe('A green portrait')
+  })
+
+  it('is the place of the image in the gallery otherwise', () => {
+    expect(altText(image, 2, 42)).toBe('Image 3 of 42')
   })
 })

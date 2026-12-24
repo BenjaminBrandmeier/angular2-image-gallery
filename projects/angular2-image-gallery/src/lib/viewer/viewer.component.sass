@@ -1,153 +1,162 @@
-.outerContainer
-    top: 0
-    bottom: 0
-    left: 0
-    right: 0
-    height: 100%
-    width: 100%
+dialog
     position: fixed
-    background-color: rgba(0, 0, 0, 0.95)
-    font-family: sans-serif
-    z-index: 1031
-
-
-.imageContainer
-    position: absolute
-    float: none
-    top: 0px
-    bottom: 0px
-    left: 0px
-    right: 0px
-    /* horizontal movements are swipes, vertical scrolling and pinch zoom stay with the browser */
-    touch-action: pan-y pinch-zoom
+    inset: 0
+    /* the browser gives a dialog the size of its content and keeps it away from the edges */
+    width: auto
+    height: auto
+    max-width: none
+    max-height: none
+    margin: 0
+    padding: 0
+    border: 0
+    overflow: hidden
+    outline: none
+    background: rgba(0, 0, 0, 0.95)
+    /* scrolling inside of the viewer must not go on in the page behind it */
+    overscroll-behavior: contain
     -webkit-user-select: none
     user-select: none
     -webkit-tap-highlight-color: transparent
+    -webkit-touch-callout: none
+    opacity: 0
+    /* fades out as well: the dialog stays visible until the transition is over */
+    transition: opacity 0.2s ease-out, overlay 0.2s ease-out allow-discrete, display 0.2s ease-out allow-discrete
 
 
-.imageContainer .image,
-.imageContainer .preloading-image
-    visibility: hidden
+dialog[open]
+    opacity: 1
 
 
-.imageContainer .image.active
+/* while it fades out the page behind it can be used again */
+dialog:not([open])
+    pointer-events: none
+
+
+/* where the fade-in starts */
+@starting-style
+    dialog[open]
+        opacity: 0
+
+
+/* the dialog covers the page itself */
+dialog::backdrop
+    background: none
+    overflow: hidden
+    overscroll-behavior: contain
+
+
+/* for screen readers only: the image the viewer shows */
+.status
     position: absolute
-    visibility: visible
-    background-repeat: no-repeat
-    background-size: contain
-    background-position: center
-    margin: auto auto
-    left: 0
-    right: 0
-    top: 0
-    bottom: 0
-    height: 100%
-    width: 100%
-    opacity: 1.0
+    width: 1px
+    height: 1px
+    margin: -1px
+    overflow: hidden
+    clip-path: inset(50%)
+    white-space: nowrap
 
 
-.arrow
-    opacity: 0.0
-
-
-.arrow:hover
-    cursor: pointer
-
-
-.outerContainer:hover .arrow.activeArrow
-    height: calc(20px + 1.5vw)
+/* `all` takes away everything an app may say about buttons, with its hover and focus styles */
+.close, .arrow
+    all: unset
     position: absolute
-    /* use sass variables here once they are ready */
-    top: calc(50% - (20px + 1.5vw) / 2)
-    bottom: 50%
-    z-index: 1
-    opacity: 1.0
-    transition: all ease-out 0.5s
-
-
-.arrow.left
-    left: 2vw
-
-
-.arrow.right
-    right: 2vw
-
-
-.arrow:not(.activeArrow):hover
-    opacity: 0.0
+    display: flex
+    align-items: center
+    justify-content: center
+    box-sizing: border-box
+    /* large enough for a finger, whatever the size of the icon is */
+    min-width: 44px
+    min-height: 44px
+    border-radius: 50%
     cursor: pointer
-    transition: all ease-out 0.5s
+    /* a gesture that starts on a button moves nothing, not even the page behind the viewer */
+    touch-action: none
+    -webkit-tap-highlight-color: transparent
 
 
-.buttonContainer
-    position: absolute
-    top: 20px
-    right: 20px
-    height: 20px
-    text-align: center
-    opacity: 1.0
-    z-index: 200
-    transition: all ease-out 0.5s
+.close:focus-visible, .arrow:focus-visible
+    outline: 3px solid #fff
+    outline-offset: -3px
 
 
-.buttonContainer .action
-    height: 100%
-    cursor: pointer
-    vertical-align: top
+svg
+    display: block
 
 
-.buttonContainer .action:focus
-    outline: 0
+.close
+    top: max(11px, env(safe-area-inset-top))
+    right: max(11px, env(safe-area-inset-right))
+    fill: #aaa
+    stroke: #444
+    stroke-width: 30px
+    transition: background-color 0.3s ease-out
 
 
-.buttonContainer .action:hover
-    background-color: #222
-    transition: all ease-out 0.3s
-
-
-.buttonContainer .action.close
+.close svg
     width: 26px
     height: 26px
 
 
+.close:hover
+    background-color: #222
 
 
-md-button-toggle.checked
-    background-color: #a0a0a0
+.arrow
+    top: calc(50% - 22px - (20px + 1.5vw) / 2)
+    padding: 22px 0
+    fill: #aaa
+    stroke: #555
+    stroke-width: 0.2px
+    opacity: 0
+    transition: opacity 0.5s ease-out
 
 
-.menuButton
-    position: absolute
-    bottom: 20px
-    right: 20px
-    text-align: center
-    opacity: 1.0
-    z-index: 200
-    transition: all ease-out 0.5s
+.arrow svg
+    width: calc(20px + 1.5vw)
+    height: calc(20px + 1.5vw)
 
 
+/* the icon is 2vw away from the edge, also where the button around it is larger */
+.arrow.previous
+    left: calc(2vw - max(0px, (44px - (20px + 1.5vw)) / 2))
 
 
-/* fallback */
-@font-face
-    font-family: 'Material Icons'
-    font-style: normal
-    font-weight: 400
-    src: local('Material Icons'), local('MaterialIcons-Regular'), url(https://fonts.gstatic.com/s/materialicons/v19/2fcrYFNaTjcS6g4U3t-Y5ZjZjT5FdEJ140U2DJYC3mY.woff2) format('woff2')
+.arrow.next
+    right: calc(2vw - max(0px, (44px - (20px + 1.5vw)) / 2))
 
 
-.material-icons
-    font-family: 'Material Icons'
-    font-weight: normal
-    font-style: normal
-    font-size: 24px
-    line-height: 1
-    letter-spacing: normal
-    text-transform: none
-    display: inline-block
-    white-space: nowrap
-    word-wrap: normal
-    direction: ltr
-    -webkit-font-feature-settings: 'liga'
-    -webkit-font-smoothing: antialiased
+.arrow.next svg
+    transform: scaleX(-1)
 
+
+/* the arrows show up with a mouse above the viewer and for the keyboard */
+dialog:hover .arrow, .arrow:focus-visible
+    opacity: 1
+
+
+/* at the first and at the last image: gone for the mouse, the focus stays where it is */
+dialog:hover .arrow[aria-disabled]
+    opacity: 0
+    cursor: default
+
+
+.arrow[aria-disabled]:focus-visible
+    opacity: 0.15
+
+
+/* A finger swipes, and it leaves :hover behind wherever it touched last. The arrows stay for screen readers, and
+   show up for a keyboard. */
+@media (hover: none)
+    .arrow:not(:focus-visible)
+        width: 1px
+        min-width: 0
+        height: 1px
+        min-height: 0
+        padding: 0
+        overflow: hidden
+        clip-path: inset(50%)
+
+
+@media (prefers-reduced-motion: reduce)
+    dialog, .close, .arrow
+        transition: none
