@@ -3,7 +3,10 @@
 [![npm version](https://img.shields.io/npm/v/angular2-image-gallery?style=for-the-badge)](https://img.shields.io/npm/v/angular2-image-gallery?style=for-the-badge)
 [![npm downloads](https://img.shields.io/npm/dm/angular2-image-gallery?style=for-the-badge)](https://www.npmjs.com/package/angular2-image-gallery)
 
-----> **compatible with Angular 21 (and older versions)** <----
+----> **compatible with Angular 22 (and older versions)** <----
+
+> This README describes the upcoming version 22 for Angular 22. Until its release it is available as a pre-release, `angular2-image-gallery@next`.
+> For Angular 21 use version 21.0.1 and [its README](https://github.com/BenjaminBrandmeier/angular2-image-gallery/blob/21.0.1/README.md).
 
 Responsive image gallery designed for high resolution images.
 
@@ -30,10 +33,10 @@ Follow the instructions: [http://www.graphicsmagick.org/README.html#installation
 #### 2. Install dependencies
 
 ```bash
-npm install angular2-image-gallery @angular/animations@21 --save
+npm install angular2-image-gallery@next @angular/animations@22 --save
 ```
 
-If npm fails with `ERESOLVE`, your app uses an older Angular 21 release. Install `@angular/animations` in exactly the version of your `@angular/core` first, then run the command again without it:
+If npm fails with `ERESOLVE`, your app uses an older Angular 22 release. Install `@angular/animations` in exactly the version of your `@angular/core` first, then run the command again without it:
 
 ```bash
 npm install @angular/animations@<version of your @angular/core> --save

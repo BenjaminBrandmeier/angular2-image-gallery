@@ -1,9 +1,9 @@
 // Proves that the packed library works in a foreign, freshly generated Angular app.
 //
-//   npm run test:consumer -- [--angular=21] [--library=<package>] [--dir=<path>] [--unmark] [playwright arguments]
+//   npm run test:consumer -- [--angular=22] [--library=<package>] [--dir=<path>] [--unmark] [playwright arguments]
 //
 //   --angular  version of @angular/cli that generates the apps
-//   --library  test a published version instead of the working copy, e.g. angular2-image-gallery@21.0.1
+//   --library  test a published version instead of the working copy, e.g. angular2-image-gallery@next
 //   --dir      run the tests against the apps of an earlier run instead of building new ones
 //   --unmark   ignore the known bug markers, to see how those tests really fail
 import { spawn } from 'node:child_process'
@@ -17,7 +17,7 @@ const repo = path.dirname(here)
 
 const { values: options, tokens } = parseArgs({
   options: {
-    angular: { type: 'string', default: '21' },
+    angular: { type: 'string', default: '22' },
     library: { type: 'string' },
     dir: { type: 'string' },
     unmark: { type: 'boolean', default: false },
@@ -108,7 +108,7 @@ async function createReadmeApp(dir, name, library) {
   const app = path.join(dir, name)
   const install = await exec(
     'npm',
-    installArgs.map((arg) => (arg === 'angular2-image-gallery' ? library : arg)),
+    installArgs.map((arg) => (/^angular2-image-gallery(@|$)/.test(arg) ? library : arg)),
     app
   )
   addProviders(app)
