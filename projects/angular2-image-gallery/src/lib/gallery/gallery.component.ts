@@ -34,8 +34,8 @@ export class GalleryComponent implements OnInit, OnDestroy, OnChanges {
   minimalQualityCategory = 'preview_xxs'
   viewerSubscription: Subscription
   rowIndex: number = 0
-  rightArrowInactive: boolean = false
-  leftArrowInactive: boolean = false
+  rightArrowInactive: boolean = true
+  leftArrowInactive: boolean = true
 
   @Input('flexBorderSize') providedImageMargin: number = 3
   @Input('flexImageSize') providedImageSize: number = 7
@@ -61,17 +61,19 @@ export class GalleryComponent implements OnInit, OnDestroy, OnChanges {
   constructor(public imageService: ImageService, public http: HttpClient, public changeDetectorRef: ChangeDetectorRef) {}
 
   ngOnInit(): void {
+    this.imageMetadataUri = this.determineMetadataPath()
     this.fetchDataAndRender()
     this.viewerSubscription = this.imageService.showImageViewerChanged$.subscribe((visibility: boolean) =>
       this.viewerChange.emit(visibility)
     )
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    // input params changed
-    this.imageMetadataUri = this.determineMetadataPath()
+  ngOnChanges(_: SimpleChanges): void {
+    // input params changed, the initial data is loaded by ngOnInit
+    const imageMetadataUri = this.determineMetadataPath()
 
-    if (!changes['providedGalleryName']?.isFirstChange()) {
+    if (this.imageMetadataUri && this.imageMetadataUri !== imageMetadataUri) {
+      this.imageMetadataUri = imageMetadataUri
       this.fetchDataAndRender()
     }
 
@@ -232,6 +234,9 @@ export class GalleryComponent implements OnInit, OnDestroy, OnChanges {
         image['srcAfterFocus'] = image.resolutions[this.minimalQualityCategory].path
       }
     })
+
+    // the images got their src after the change detection above
+    this.changeDetectorRef.markForCheck()
   }
 
   private isScrolledIntoView(element: HTMLElement): boolean {

@@ -7,6 +7,7 @@ import {
   nextPage,
   open,
   openViewers,
+  pageArrows,
   previousPage,
   recordRequests,
   test,
@@ -14,20 +15,25 @@ import {
   visibleImages,
 } from './helpers'
 
-test('thumbnails appear without scrolling', async ({ page, zoneless }) => {
-  knownBug(1, 'thumbnails are not rendered until the next scroll or click', zoneless)
+test('thumbnails appear without scrolling', async ({ page }) => {
   await open(page, 'default')
   await expect.poll(() => visibleImages(page)).toEqual(allImages)
 })
 
 test('shows images without any inputs', async ({ page }) => {
-  knownBug(1, 'the url of data.json is only determined in ngOnChanges')
   await open(page, 'no-inputs')
   await expect.poll(() => visibleImages(page)).toEqual(allImages)
 })
 
-test('[maxRowsPerPage] splits the gallery into pages', async ({ page, zoneless }) => {
-  knownBug(1, 'thumbnails are not rendered until the next scroll or click', zoneless)
+test('shows no arrows as long as there are no images', async ({ page }) => {
+  await page.route('**/data.json', () => {}) // never answers
+  const request = page.waitForRequest('**/data.json')
+  await open(page, 'no-inputs')
+  await request
+  await expect(pageArrows(page)).toHaveCount(0)
+})
+
+test('[maxRowsPerPage] splits the gallery into pages', async ({ page }) => {
   await open(page, 'paging')
   await expect.poll(() => visibleImages(page)).toEqual([1, 2, 3, 4, 5])
   await nextPage(page)
@@ -36,8 +42,7 @@ test('[maxRowsPerPage] splits the gallery into pages', async ({ page, zoneless }
   await expect.poll(() => visibleImages(page)).toEqual([1, 2, 3, 4, 5])
 })
 
-test('[galleryName] and [metadataUri] load other images at runtime', async ({ page, zoneless }) => {
-  knownBug(1, 'thumbnails are not rendered until the next scroll or click', zoneless)
+test('[galleryName] and [metadataUri] load other images at runtime', async ({ page }) => {
   await open(page, 'switch-source')
   await expect.poll(() => visibleImages(page)).toEqual(allImages)
   await page.getByRole('button', { name: 'second gallery' }).click()
@@ -46,15 +51,13 @@ test('[galleryName] and [metadataUri] load other images at runtime', async ({ pa
   await expect.poll(() => visibleImages(page)).toEqual([9, 10, 11, 12])
 })
 
-test('[lazyLoadGalleryImages]="false" loads all images right away', async ({ page, zoneless }) => {
-  knownBug(1, 'thumbnails are not rendered until the next scroll or click', zoneless)
+test('[lazyLoadGalleryImages]="false" loads all images right away', async ({ page }) => {
   const requests = recordRequests(page)
   await open(page, 'eager')
   await expect.poll(() => imagesIn(requests)).toEqual(allImages)
 })
 
-test('[lazyLoadGalleryImages]="true" loads images when they come into view', async ({ page, zoneless }) => {
-  knownBug(1, 'thumbnails are not rendered until the next scroll or click', zoneless)
+test('[lazyLoadGalleryImages]="true" loads images when they come into view', async ({ page }) => {
   const requests = recordRequests(page)
   await open(page, 'lazy')
   await expect.poll(() => visibleImages(page)).toContain(1)
@@ -68,7 +71,6 @@ test('[lazyLoadGalleryImages]="true" loads images when they come into view', asy
 })
 
 test('loads data.json exactly once, even if [flexImageSize] changes', async ({ page }) => {
-  knownBug(1, 'loads twice at startup and again on every input change')
   const requests = recordRequests(page)
   await open(page, 'resize')
   const height = async () => (await thumbnail(page, 1).boundingBox())?.height ?? 0

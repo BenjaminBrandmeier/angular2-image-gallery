@@ -1,5 +1,5 @@
 import { ImageService } from '../services/image.service'
-import { Component } from '@angular/core'
+import { ChangeDetectorRef, Component, inject } from '@angular/core'
 import { animate, state, style, transition, trigger } from '@angular/animations'
 import { DomSanitizer } from '@angular/platform-browser'
 import { ImageMetadata } from '../data/image-metadata'
@@ -108,10 +108,12 @@ export class ViewerComponent {
   math: Math
   private qualitySelectorShown: boolean = false
   private qualitySelected: string = 'auto'
+  private changeDetectorRef = inject(ChangeDetectorRef)
 
   constructor(private imageService: ImageService, private sanitizer: DomSanitizer) {
     imageService.imagesUpdated$.subscribe((images) => {
       this.images = images
+      this.changeDetectorRef.markForCheck()
     })
     imageService.imageSelectedIndexUpdated$.subscribe((newIndex) => {
       this.currentIdx = newIndex
@@ -119,9 +121,11 @@ export class ViewerComponent {
       this.images[this.currentIdx]['active'] = true
       this.transform = 0
       this.updateQuality()
+      this.changeDetectorRef.markForCheck()
     })
     imageService.showImageViewerChanged$.subscribe((showViewer) => {
       this.showViewer = showViewer
+      this.changeDetectorRef.markForCheck()
     })
     this.math = Math
   }
@@ -195,6 +199,10 @@ export class ViewerComponent {
   }
 
   onKeydown(event: KeyboardEvent): void {
+    if (!this.showViewer) {
+      return
+    }
+
     const prevent = [37, 39, 27, 36, 35].find((no) => no === event.keyCode)
     if (prevent) {
       event.preventDefault()
@@ -261,6 +269,7 @@ export class ViewerComponent {
           this.transform = 0
         }
       })
+      this.changeDetectorRef.markForCheck()
     }, 500)
   }
 

@@ -14,8 +14,7 @@ import {
   visibleImages,
 } from './helpers'
 
-test('loads, opens, navigates by keyboard and swipe, closes with Escape and X', async ({ page, zoneless }) => {
-  knownBug(1, 'thumbnails are not rendered until the next scroll or click', zoneless)
+test('loads, opens, navigates by keyboard and swipe, closes with Escape and X', async ({ page }) => {
   await open(page, 'default')
   await expect.poll(() => visibleImages(page)).toEqual(allImages)
 
@@ -42,8 +41,7 @@ test('loads, opens, navigates by keyboard and swipe, closes with Escape and X', 
   await expectViewerClosed(page)
 })
 
-test('navigation reacts to the first key press', async ({ page, zoneless }) => {
-  knownBug(1, 'the viewer changes its state in a timeout nobody notices', zoneless)
+test('navigation reacts to the first key press', async ({ page }) => {
   await open(page, 'default')
   await openViewer(page, 3)
   await page.keyboard.press('ArrowRight')
@@ -68,8 +66,7 @@ test('[includeViewer]="false" works with a separately placed viewer', async ({ p
   await expectViewerClosed(page)
 })
 
-test('no errors in the console', async ({ page, zoneless }) => {
-  knownBug(1, 'NG0100', zoneless)
+test('no errors in the console', async ({ page }) => {
   const errors: string[] = []
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text().split('\n')[0]))
   page.on('pageerror', (error) => errors.push(error.message.split('\n')[0]))
@@ -84,7 +81,6 @@ test('no errors in the console', async ({ page, zoneless }) => {
 })
 
 test('closed viewer leaves arrow keys, Home and End to text fields', async ({ page }) => {
-  knownBug(1, 'the viewer swallows the keys of the whole page')
   await open(page, 'text-field')
   await expect(page.locator('gallery img').first()).toBeVisible()
   const field = page.getByLabel('text field')
@@ -99,7 +95,6 @@ test('closed viewer leaves arrow keys, Home and End to text fields', async ({ pa
 })
 
 test('closed viewer leaves Home and End to the page', async ({ page }) => {
-  knownBug(1, 'the viewer swallows the keys of the whole page')
   await open(page, 'text-field')
   await expect(page.locator('gallery img').first()).toBeVisible()
   await page.keyboard.press('End')

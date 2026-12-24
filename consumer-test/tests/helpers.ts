@@ -65,8 +65,9 @@ export const openViewer = async (page: Page, number: number) => {
 export const clickClose = (page: Page) => page.mouse.click(1247, 33)
 
 /** the arrows below the gallery */
-export const nextPage = (page: Page) => page.locator('gallery img[src^="data:"]').last().click()
-export const previousPage = (page: Page) => page.locator('gallery img[src^="data:"]').first().click()
+export const pageArrows = (page: Page) => page.locator('gallery img[src^="data:"]')
+export const nextPage = (page: Page) => pageArrows(page).last().click()
+export const previousPage = (page: Page) => pageArrows(page).first().click()
 
 /** 0 means nothing is open, otherwise the number of the image in the middle of the screen */
 async function imageInViewer(page: Page): Promise<number | string> {
