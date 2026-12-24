@@ -214,6 +214,26 @@ If you experience any other issues, please raise an issue on GitHub.
 
 ## Changelog
 
+### 22.0.0-next.1
+
+* `GalleryComponent` and `ViewerComponent` are standalone, `Angular2ImageGalleryModule` is deprecated
+* New input `[images]` to pass the metadata directly, exported type `ImageMetadata`
+* `[(viewerIndex)]` opens the viewer on an image, moves it and closes it, also right from the start (#26)
+* The viewer is a modal dialog: it keeps the focus, returns it to the image shown last, and Escape and the Back button close it
+* Swiping is native scrolling, the images can be dragged with the mouse
+* Zoom in the viewer: pinch, double tap, double click, Ctrl and the mouse wheel, or the keys `+`, `-` and `0`. A zoomed image is moved with one finger or the mouse
+* Thumbnails and arrows are buttons with accessible names, optional `alt` in the metadata
+* Sharp images on high-density displays (`srcset`) in gallery and viewer, native lazy loading, the viewer loads only the image shown and its neighbours
+* The gallery follows the width of its container
+* Several galleries on one page work independently
+* The page behind the viewer no longer scrolls
+* Buttons of gallery and viewer are not affected by `button` styles of the app
+* No more dependency on `@angular/animations`, `provideAnimations()` can be removed
+* Fix the viewer loading a larger resolution after the image size was changed
+* Breaking: a viewer placed outside of the gallery needs `[gallery]`, `ImageService` is removed
+* Breaking: custom CSS for the inner elements of gallery and viewer no longer applies, the public members of `ViewerComponent` are gone
+* Breaking: the pinch zoom of the browser is off in the viewer, the viewer zooms the image itself
+
 ### 22.0.0-next.0
 
 * Angular 22 support
