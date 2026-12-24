@@ -71,16 +71,27 @@ const generateApp = (dir, name, zoneless) =>
 
 const build = (app) => exec('npx', ['ng', 'build', '--configuration', 'development'], app)
 
-// The commands, the providers and the templates are taken from the README, so README and tests cannot drift apart.
+// The commands and the templates are taken from the README, so README and tests cannot drift apart.
 const readme = fs.readFileSync(path.join(repo, 'README.md'), 'utf8')
 const find = (pattern) => readme.match(pattern) ?? fail(`README.md does not contain ${pattern}`)
 
-/** keeps the rest of the generated config, it decides about zone.js */
-function addProviders(app) {
-  const [, imports, providers] = find(/((?:^import .*\n)+)\nproviders: \[\n  \.\.\.,\n([\s\S]*?)^\]/m)
+/**
+ * The router of the harness restores scroll positions, as many apps do. Such a router scrolls the page to the top
+ * whenever it gets to see a step in the history that does not change the url. The rest of the generated config
+ * stays, it decides about zone.js.
+ */
+function restoreScrollPositions(app) {
   const file = path.join(app, 'src/app/app.config.ts')
   const config = fs.readFileSync(file, 'utf8')
-  fs.writeFileSync(file, imports + config.replace('providers: [', `providers: [\n${providers}`))
+  const router = 'provideRouter(routes)'
+  if (!config.includes(router)) {
+    fail(`${file} does not contain ${router}`)
+  }
+  fs.writeFileSync(
+    file,
+    "import { withInMemoryScrolling } from '@angular/router'\n" +
+      config.replace(router, "provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }))")
+  )
 }
 
 /** The app the behavior tests run against. It does not install the peer dependencies, npm has to do that. */
@@ -88,9 +99,11 @@ async function createHarnessApp(dir, name, library) {
   const app = path.join(dir, name)
   await must('npm', ['install', '--no-audit', '--no-fund', library], app)
 
-  fs.copyFileSync(path.join(here, 'harness/app.ts'), path.join(app, 'src/app/app.ts'))
+  for (const file of ['app.ts', 'app.routes.ts']) {
+    fs.copyFileSync(path.join(here, 'harness', file), path.join(app, 'src/app', file))
+  }
   fs.cpSync(path.join(here, 'fixtures/gallery'), path.join(app, 'public/assets/img/gallery'), { recursive: true })
-  addProviders(app)
+  restoreScrollPositions(app)
 
   const { code, output } = await build(app)
   if (code !== 0) {
@@ -111,7 +124,6 @@ async function createReadmeApp(dir, name, library) {
     installArgs.map((arg) => (/^angular2-image-gallery(@|$)/.test(arg) ? library : arg)),
     app
   )
-  addProviders(app)
 
   fs.writeFileSync(
     path.join(app, 'src/app/app.ts'),

@@ -1,6 +1,8 @@
 // Root component of the generated apps. The url picks the scenario: /?scenario=default
 import { AsyncPipe } from '@angular/common'
-import { Component, signal } from '@angular/core'
+import { Component, inject, signal, ViewEncapsulation } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
+import { Router, RouterLink, RouterOutlet } from '@angular/router'
 import { Subject } from 'rxjs'
 import { Angular2ImageGalleryModule, GalleryComponent, ImageMetadata, ViewerComponent } from 'angular2-image-gallery'
 
@@ -44,9 +46,45 @@ function metadata(number: number, ratio: number, resolutions = Object.keys(heigh
 })
 export class ModuleUser {}
 
+/** an app whose stylesheet has rules for every button, as the ones of CSS frameworks and themes have */
+@Component({
+  selector: 'app-button-styles',
+  encapsulation: ViewEncapsulation.None,
+  host: { style: 'display: none' },
+  styles: `
+    button {
+      min-width: 120px;
+      min-height: 60px;
+      margin: 8px;
+      padding: 12px 24px;
+      border: 3px solid crimson;
+      border-radius: 12px;
+      background: gold;
+      box-shadow: 4px 4px 0 black;
+      color: navy;
+      font: bold 20px serif;
+      text-transform: uppercase;
+      opacity: 0.9;
+      transition: transform 1s;
+    }
+    button:hover {
+      background: orange;
+      transform: rotate(3deg);
+    }
+    button:focus {
+      outline: 5px solid magenta;
+    }
+    button:active {
+      transform: scale(0.9);
+    }
+  `,
+  template: '',
+})
+export class ButtonStyles {}
+
 @Component({
   selector: 'app-root',
-  imports: [AsyncPipe, GalleryComponent, ViewerComponent, ModuleUser],
+  imports: [AsyncPipe, GalleryComponent, ViewerComponent, ModuleUser, ButtonStyles, RouterLink, RouterOutlet],
   // The padding keeps the corners of the page white as long as no viewer covers them.
   styles: ':host { display: block; padding: 40px }',
   template: `
@@ -61,10 +99,26 @@ export class ModuleUser {}
       @case ('paging') {
         <gallery [maxRowsPerPage]="1" />
       }
+      @case ('app-button-styles') {
+        <app-button-styles />
+        <gallery [maxRowsPerPage]="1" />
+      }
+      @case ('router') {
+        <nav>
+          <a routerLink="/gallery">gallery page</a>
+          <a routerLink="/other">other page</a>
+        </nav>
+        <output aria-label="router log">{{ routerEvents().join(' ') }}</output>
+        <router-outlet />
+      }
       @case ('switch-source') {
         <button (click)="galleryName.set('second')">second gallery</button>
         <button (click)="metadataUri.set('assets/img/gallery/custom.json')">custom metadata</button>
         <gallery [galleryName]="galleryName()" [metadataUri]="metadataUri()" />
+      }
+      @case ('close-by-code') {
+        <gallery #closing (viewerChange)="logViewerChange($event); $event && closeSoon(closing)" />
+        <output aria-label="viewerChange log">{{ viewerChanges().join(' ') }}</output>
       }
       @case ('external-viewer') {
         <gallery #gallery [galleryName]="''" [includeViewer]="false" />
@@ -116,6 +170,8 @@ export class ModuleUser {}
 export class App {
   protected readonly scenario = new URLSearchParams(location.search).get('scenario')
   protected readonly viewerChanges = signal<boolean[]>([])
+  /** everything the router does, e.g. NavigationStart NavigationEnd Scroll */
+  protected readonly routerEvents = signal<string[]>([])
   protected readonly galleryName = signal('')
   protected readonly metadataUri = signal('')
   protected readonly flexImageSize = signal(7)
@@ -128,6 +184,17 @@ export class App {
     metadata(3, 1, ['preview_xs', 'preview_m']),
     metadata(4, 4 / 3),
   ]
+
+  constructor() {
+    inject(Router)
+      .events.pipe(takeUntilDestroyed())
+      .subscribe((event) => this.routerEvents.update((events) => [...events, event.constructor.name]))
+  }
+
+  /** an open viewer covers the page, so nothing on it can be clicked: the app closes it after a moment */
+  protected closeSoon(gallery: GalleryComponent) {
+    setTimeout(() => gallery.closeViewer(), 1500)
+  }
 
   protected logViewerChange(visible: boolean) {
     this.viewerChanges.update((changes) => [...changes, visible])

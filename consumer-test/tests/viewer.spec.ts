@@ -1,14 +1,17 @@
 import {
   allImages,
   clickClose,
+  drag,
   expect,
   expectViewerClosed,
   expectViewerShows,
-  knownBug,
+  flick,
+  imagesIn,
   open,
   openViewer,
   openViewers,
   recordRequests,
+  sharpnessInViewer,
   swipe,
   thumbnail,
   test,
@@ -130,7 +133,6 @@ test('closed viewer leaves Home and End to the page', async ({ page }) => {
 })
 
 test('viewer is a dialog that keeps the focus and gives it back', async ({ page }) => {
-  knownBug(4, 'the viewer is a plain div')
   await open(page, 'default')
   await openViewer(page, 3)
   const dialog = page.getByRole('dialog')
@@ -151,7 +153,6 @@ test('viewer is a dialog that keeps the focus and gives it back', async ({ page 
 })
 
 test('back button closes the viewer and stays on the page', async ({ page }) => {
-  knownBug(4, 'the viewer does not touch the browser history')
   await open(page, 'previous-page')
   await open(page, 'default')
   await openViewer(page, 3)
@@ -177,9 +178,200 @@ test('viewer shows images given by [images] and leaves them as they are', async 
 })
 
 test('viewer opens an image that lacks resolutions', async ({ page }) => {
-  knownBug(4, 'the viewer reads all seven resolutions')
   await open(page, 'missing-resolutions')
   await openViewer(page, 1)
   await page.keyboard.press('ArrowRight')
   await expectViewerShows(page, 2)
+})
+
+test.describe('with a mouse', () => {
+  // a touch screen as the main input has no arrows, a finger swipes
+  test.use({ hasTouch: false })
+
+  test('viewer has buttons with names for closing and for the next and the previous image', async ({ page }) => {
+    await open(page, 'default')
+    await openViewer(page, 2)
+    const previous = page.getByRole('button', { name: 'Previous image' })
+    const next = page.getByRole('button', { name: 'Next image' })
+
+    await next.click()
+    await expectViewerShows(page, 3)
+    await previous.click()
+    await expectViewerShows(page, 2)
+    await previous.click()
+    await expectViewerShows(page, 1)
+    await expect(previous).toBeDisabled()
+    await expect(next).toBeEnabled()
+
+    await page.keyboard.press('End')
+    await expectViewerShows(page, 12)
+    await expect(next).toBeDisabled()
+
+    await page.getByRole('button', { name: 'Close' }).click()
+    await expectViewerClosed(page)
+  })
+})
+
+test('dragging with the mouse moves on to the neighbouring image, a short drag springs back', async ({ page }) => {
+  await open(page, 'default')
+  await openViewer(page, 3)
+
+  await drag(page, -400)
+  await expectViewerShows(page, 4)
+  await drag(page, 400)
+  await expectViewerShows(page, 3)
+
+  await drag(page, -100, { pause: 60 })
+  await page.waitForTimeout(800)
+  await expectViewerShows(page, 3)
+
+  // a click is no drag, and the keyboard still works after it
+  await page.mouse.click(640, 360)
+  await page.keyboard.press('ArrowRight')
+  await expectViewerShows(page, 4)
+})
+
+test('mouse wheel and keyboard do not scroll the page behind the open viewer', async ({ page }) => {
+  await open(page, 'text-field')
+  await openViewer(page, 3)
+  const position = await page.evaluate(() => scrollY)
+
+  await page.mouse.move(640, 360)
+  await page.mouse.wheel(0, 600)
+  for (const key of ['PageDown', 'Space', 'ArrowDown']) {
+    await page.keyboard.press(key)
+  }
+  await page.waitForTimeout(500)
+
+  expect(await page.evaluate(() => scrollY)).toBe(position)
+  await expectViewerShows(page, 3)
+})
+
+test('vertical swipe does not scroll the page behind the open viewer', async ({ page }) => {
+  await open(page, 'text-field')
+  await openViewer(page, 3)
+  const position = await page.evaluate(() => scrollY)
+
+  await swipe(page, 'up')
+  await page.waitForTimeout(500)
+
+  expect(await page.evaluate(() => scrollY)).toBe(position)
+  await expectViewerShows(page, 3)
+})
+
+test('viewer loads the image it shows and its neighbours, not the whole gallery', async ({ page }) => {
+  await open(page, 'default')
+  await expect.poll(() => visibleImages(page)).toEqual(allImages)
+  await page.waitForLoadState('networkidle')
+
+  const requests = recordRequests(page)
+  await openViewer(page, 6)
+  await page.waitForLoadState('networkidle')
+  expect(imagesIn(requests)).toContain(6)
+  expect(imagesIn(requests).filter((image) => image < 5 || image > 7)).toEqual([])
+
+  await page.keyboard.press('ArrowRight')
+  await expectViewerShows(page, 7)
+  await expect.poll(() => imagesIn(requests)).toContain(8)
+})
+
+test('closing on an image of another page of the gallery shows that page and focuses the image', async ({ page }) => {
+  await open(page, 'paging')
+  await expect.poll(() => visibleImages(page)).toEqual([1, 2, 3, 4, 5])
+  await openViewer(page, 2)
+  await page.keyboard.press('End')
+  await expectViewerShows(page, 12)
+  await page.keyboard.press('Escape')
+  await expectViewerClosed(page)
+
+  await expect(page.getByRole('button', { name: 'Image 12 of 12' })).toBeFocused()
+  await expect.poll(() => visibleImages(page)).toEqual([11, 12])
+})
+
+test('closing on an image that is far down the page scrolls there and focuses the image', async ({ page }) => {
+  await open(page, 'lazy')
+  await openViewer(page, 1)
+  await page.keyboard.press('End')
+  await expectViewerShows(page, 12)
+  await clickClose(page)
+  await expectViewerClosed(page)
+
+  await expect(page.getByRole('button', { name: 'Image 12 of 12' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Image 12 of 12' })).toBeInViewport({ ratio: 1 })
+  // the page stays there
+  await page.waitForTimeout(500)
+  await expect(page.getByRole('button', { name: 'Image 12 of 12' })).toBeInViewport({ ratio: 1 })
+})
+
+test('app closes the viewer with closeViewer() of the gallery', async ({ page }) => {
+  // the app of this scenario calls closeViewer() a moment after the viewer was opened
+  await open(page, 'close-by-code')
+  await openViewer(page, 3)
+  await page.keyboard.press('ArrowRight')
+  await expectViewerShows(page, 4)
+
+  await expectViewerClosed(page)
+  await expect(page.getByLabel('viewerChange log')).toHaveText('true false')
+  await expect(page.getByRole('button', { name: 'Image 4 of 12' })).toBeFocused()
+  // and the next viewer works like the first
+  await openViewer(page, 5)
+  await expectViewerClosed(page)
+  await expect(page.getByLabel('viewerChange log')).toHaveText('true false true false')
+})
+
+test('on a touch screen the arrows are out of sight, but there for screen readers and for a keyboard', async ({ page }) => {
+  await open(page, 'default')
+  await openViewer(page, 3)
+  const next = page.getByRole('button', { name: 'Next image' })
+  await expect(next).toBeAttached()
+  await expect(page.getByRole('button', { name: 'Previous image' })).toBeAttached()
+  // too small to be seen or touched
+  expect((await next.boundingBox())?.width).toBeLessThanOrEqual(1)
+
+  // the keyboard reaches them after the images, the close button and the arrow to the previous image
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab')
+  }
+  await expect(next).toBeFocused()
+  expect((await next.boundingBox())?.width).toBeGreaterThanOrEqual(44)
+  await page.keyboard.press('Enter')
+  await expectViewerShows(page, 4)
+})
+
+test('quick short flick moves on to the next image', async ({ page }) => {
+  await open(page, 'default')
+  await openViewer(page, 3)
+  await flick(page, 'left')
+  await expectViewerShows(page, 4)
+  // the image has to come to rest: a flick that catches it on its way does not get far
+  await page.waitForTimeout(700)
+  await flick(page, 'right')
+  await expectViewerShows(page, 3)
+})
+
+test.describe('on a display with two device pixels per px', () => {
+  test.use({ deviceScaleFactor: 2 })
+
+  test('image in the viewer is about as sharp as the display', async ({ page }) => {
+    await open(page, 'default')
+    await openViewer(page, 3)
+    await expect.poll(() => sharpnessInViewer(page)).toBeGreaterThan(0.7)
+  })
+})
+
+test.describe('for users who prefer reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('viewer opens, navigates by keyboard and mouse and closes', async ({ page }) => {
+    await open(page, 'default')
+    await openViewer(page, 3)
+    await page.keyboard.press('ArrowRight')
+    await expectViewerShows(page, 4)
+    await drag(page, -400)
+    await expectViewerShows(page, 5)
+    await page.keyboard.press('Home')
+    await expectViewerShows(page, 1)
+    await page.keyboard.press('Escape')
+    await expectViewerClosed(page)
+  })
 })

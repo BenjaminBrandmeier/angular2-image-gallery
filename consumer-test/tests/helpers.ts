@@ -147,20 +147,64 @@ export const openViewers = (page: Page) =>
       ).size
   )
 
-/** real touch input, so it triggers gesture libraries as well as native scrolling */
-export async function swipe(page: Page, direction: 'left' | 'right') {
+/**
+ * Real touch input, so it triggers gesture libraries as well as native scrolling. The finger moves 400 px in about
+ * 100 ms and is lifted while it is still moving: it does not reach the middle of the screen, its speed has to do the rest.
+ */
+export const swipe = (page: Page, direction: 'left' | 'right' | 'up' | 'down') => touch(page, direction, 8)
+
+/** like swipe(), but only 150 px far */
+export const flick = (page: Page, direction: 'left' | 'right') => touch(page, direction, 3)
+
+async function touch(page: Page, direction: 'left' | 'right' | 'up' | 'down', steps: number) {
   const session = await page.context().newCDPSession(page)
-  const step = direction === 'left' ? -50 : 50
-  let x = 640 - 4 * step
-  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: 360 }] })
-  for (let i = 0; i < 8; i++) {
+  const step = direction === 'left' || direction === 'up' ? -50 : 50
+  const [stepX, stepY] = direction === 'left' || direction === 'right' ? [step, 0] : [0, step / 2]
+  let [x, y] = [640 - (steps / 2) * stepX, 360 - (steps / 2) * stepY]
+  // The browser gets the times with the events. Measured by itself, a busy machine would turn the swipe into a slow drag.
+  let timestamp = Date.now() / 1000
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp })
+  for (let i = 0; i < steps; i++) {
     await page.waitForTimeout(12)
-    x += step
-    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: 360 }] })
+    x += stepX
+    y += stepY
+    timestamp += 0.012
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }], timestamp })
   }
-  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp })
   await session.detach()
 }
+
+/** moves the mouse with its button down, starting in the middle of the screen, by `distance` px to the right */
+export async function drag(page: Page, distance: number, { pause = 12 } = {}) {
+  await page.mouse.move(640, 360)
+  await page.mouse.down()
+  for (let i = 1; i <= 8; i++) {
+    await page.waitForTimeout(pause)
+    await page.mouse.move(640 + (distance * i) / 8, 360)
+  }
+  await page.mouse.up()
+}
+
+/**
+ * The pixels of the image file in the middle of the screen in relation to the device pixels it covers: 1 is as sharp
+ * as the display, 0.5 half as sharp. 0 as long as it is not loaded.
+ */
+export const sharpnessInViewer = (page: Page) =>
+  page.evaluate(async () => {
+    const img = document.elementsFromPoint(innerWidth / 2, innerHeight / 2).find((element) => element instanceof HTMLImageElement)
+    if (!img?.complete || !img.currentSrc) {
+      return 0
+    }
+    // naturalWidth of the image itself is already divided by the density the browser picked the file for
+    const file = new Image()
+    file.src = img.currentSrc
+    await file.decode()
+    return file.naturalWidth / (img.getBoundingClientRect().width * devicePixelRatio)
+  })
+
+/** whether two screenshots show the same, pixel by pixel */
+export const sameScreenshot = (a: Buffer, b: Buffer) => a.equals(b)
 
 /** color of a single pixel of a screenshot */
 async function pixel(page: Page, x: number, y: number): Promise<number[]> {
