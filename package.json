@@ -4,7 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "start-net": "ng serve --host 0.0.0.0 --disable-host-check",
+    "start-net": "ng serve --host 0.0.0.0 --allowed-hosts=true",
     "build": "ng build angular2-image-gallery-demo --configuration production",
     "test": "ng test",
     "test:consumer": "node consumer-test/run.mjs",
@@ -32,7 +32,6 @@
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "^22.0.0",
     "@angular/build": "^22.0.0",
     "@angular/cli": "^22.0.0",
     "@angular/compiler-cli": "^22.0.0",
@@ -47,7 +46,6 @@
     "tslib": "^2.4.0",
     "typescript": "~6.0.0",
     "typescript-eslint": "8.77.0",
-    "vitest": "^4.1.12",
-    "webpack-dev-server": "^4.11.0"
+    "vitest": "^4.1.12"
   }
 }
