@@ -1,9 +1,26 @@
 import { HttpClient } from '@angular/common/http'
-import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, output, signal, viewChild } from '@angular/core'
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  EnvironmentInjector,
+  inject,
+  Injector,
+  input,
+  model,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core'
 import { altText, ImageMetadata, resolutionsBySize, srcset } from '../data/image-metadata'
 import { ViewerComponent } from '../viewer/viewer.component'
 import { elementWidth } from './element-width'
 import { layoutRows } from './layout'
+import { shownIndex } from './viewer-index'
 
 @Component({
   selector: 'gallery',
@@ -24,7 +41,15 @@ export class GalleryComponent {
    * Without this input the gallery loads the metadata file written by the convert script.
    */
   readonly images = input<readonly ImageMetadata[] | null>()
+  /**
+   * Index of the image the viewer shows, `undefined` while the viewer is closed. With `[(viewerIndex)]` an app can
+   * follow it and set it: a number opens the viewer on that image or moves it there, `undefined` closes it. A value
+   * that is set before the images are there opens the viewer as soon as they are. The gallery writes it when the user
+   * opens the viewer, moves on to another image or closes it, and at no other time.
+   */
+  readonly viewerIndex = model<number | undefined>(undefined)
 
+  /** Tells that the viewer was opened (`true`) or closed (`false`), whoever did that. */
   readonly viewerChange = output<boolean>()
 
   private readonly http = inject(HttpClient)
@@ -32,7 +57,7 @@ export class GalleryComponent {
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container')
   private readonly width = elementWidth(this.container)
   private readonly loadedImages = signal<readonly ImageMetadata[]>([])
-  private readonly shownImage = signal<number | undefined>(undefined)
+  private viewerOpen = false
   /** the page the user asked for */
   protected readonly page = signal(0)
 
@@ -41,8 +66,12 @@ export class GalleryComponent {
     const images = this.images()
     return images === undefined ? this.loadedImages() : images ?? []
   })
-  /** Index of the image the viewer shows, `undefined` while the viewer is closed. */
-  readonly viewerIndex = this.shownImage.asReadonly()
+  /**
+   * The image the viewer shows, `undefined` while it is closed. This and not `viewerIndex` is what the viewer goes by:
+   * an app can set `viewerIndex` to anything.
+   * @internal
+   */
+  readonly shownImage = computed(() => shownIndex(this.viewerIndex(), this.allImages().length))
 
   private readonly metadataUrl = computed(() => {
     const name = this.galleryName()
@@ -97,23 +126,35 @@ export class GalleryComponent {
       })
       onCleanup(() => request.unsubscribe())
     })
+
+    // The one place that tells about the viewer being opened and closed, whichever way that happened. Not an effect
+    // of this component: those run while Angular checks the templates, after the one of the app. What a handler of
+    // the app changes then needs another round to show, and is an error for apps that have Angular look for that.
+    const announce = effect(
+      () => {
+        const open = this.shownImage() !== undefined
+        if (open !== this.viewerOpen) {
+          this.viewerOpen = open
+          untracked(() => this.viewerChange.emit(open))
+        }
+      },
+      { injector: inject(EnvironmentInjector), manualCleanup: true }
+    )
+    inject(DestroyRef).onDestroy(() => announce.destroy())
   }
 
   /** Closes the viewer of this gallery. */
   closeViewer(): void {
-    if (this.shownImage() !== undefined) {
-      this.shownImage.set(undefined)
-      this.viewerChange.emit(false)
-    }
+    this.viewerIndex.set(undefined)
   }
 
   /**
-   * The viewer moved on to another image.
+   * The user moved on to another image in the viewer.
    * @internal
    */
   viewerShows(index: number): void {
     if (this.shownImage() !== undefined) {
-      this.shownImage.set(index)
+      this.viewerIndex.set(index)
     }
   }
 
@@ -143,7 +184,6 @@ export class GalleryComponent {
   }
 
   protected openViewer(index: number): void {
-    this.shownImage.set(index)
-    this.viewerChange.emit(true)
+    this.viewerIndex.set(index)
   }
 }
