@@ -1,0 +1,127 @@
+import { expect, test as base, type Page } from '@playwright/test'
+import zlib from 'node:zlib'
+import { images } from '../fixtures/images.mjs'
+
+export const allImages = images.map((_, index) => index + 1)
+
+export type AppOptions = { zoneless: boolean }
+
+export const test = base.extend<AppOptions>({
+  zoneless: [true, { option: true }],
+})
+export { expect }
+
+/**
+ * Marks a test for a bug that a later step of the modernization fixes. It has to fail until then, and as soon as
+ * it passes the marker has to go.
+ */
+export function knownBug(step: number, reason: string, condition = true) {
+  test.fail(condition && !process.env.UNMARK, `fixed by step ${step}: ${reason}`)
+}
+
+/** paths of all requests from now on */
+export function recordRequests(page: Page): string[] {
+  const paths: string[] = []
+  page.on('request', (request) => paths.push(new URL(request.url()).pathname))
+  return paths
+}
+
+/** numbers of the fixture images among the requested paths, in ascending order */
+export const imagesIn = (paths: string[]) =>
+  [...new Set(paths.map((path) => Number(path.match(/image(\d+)\.png$/)?.[1])).filter(Boolean))].sort((a, b) => a - b)
+
+export const open = (page: Page, scenario: string) => page.goto(`/?scenario=${scenario}`)
+
+// ---------------------------------------------------------------------------------------------------------------
+// What the user sees. Only these helpers know how the gallery and the viewer are built.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** fixture images that are loaded and visible in the page right now, e.g. [1, 2, 3] */
+export const visibleImages = (page: Page): Promise<number[]> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('img')]
+      .filter((img) => {
+        const { top, bottom, width, height } = img.getBoundingClientRect()
+        return img.complete && img.naturalWidth > 0 && width > 0 && height > 0 && bottom > 0 && top < innerHeight && img.checkVisibility()
+      })
+      .map((img) => Number(img.currentSrc.match(/image(\d+)\.png$/)?.[1]))
+      .filter(Boolean)
+  )
+
+/** works for thumbnails that are not loaded yet as well */
+export const thumbnail = (page: Page, number: number) =>
+  page
+    .locator('gallery')
+    .first()
+    .locator('img')
+    .nth(number - 1)
+
+export const openViewer = async (page: Page, number: number) => {
+  await thumbnail(page, number).click()
+  await expectViewerShows(page, number)
+}
+
+/** the X in the upper right corner */
+export const clickClose = (page: Page) => page.mouse.click(1247, 33)
+
+/** the arrows below the gallery */
+export const nextPage = (page: Page) => page.locator('gallery img[src^="data:"]').last().click()
+export const previousPage = (page: Page) => page.locator('gallery img[src^="data:"]').first().click()
+
+/** 0 means nothing is open, otherwise the number of the image in the middle of the screen */
+async function imageInViewer(page: Page): Promise<number | string> {
+  const corner = await pixel(page, 3, 3)
+  if (corner.every((channel) => channel > 200)) {
+    return 0
+  }
+  const center = await pixel(page, 640, 360)
+  const image = images.findIndex(({ color }) => color.every((channel, i) => Math.abs(channel - center[i]) <= 3))
+  return image === -1 ? `unknown color ${center}` : image + 1
+}
+
+export const expectViewerShows = (page: Page, number: number) =>
+  expect.poll(() => imageInViewer(page), { message: `viewer shows image ${number}` }).toBe(number)
+
+export const expectViewerClosed = (page: Page) => expect.poll(() => imageInViewer(page), { message: 'viewer is closed' }).toBe(0)
+
+/** how many viewers are stacked in the middle of the screen */
+export const openViewers = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Set(
+        document
+          .elementsFromPoint(innerWidth / 2, innerHeight / 2)
+          .map((element) => element.closest('viewer'))
+          .filter(Boolean)
+      ).size
+  )
+
+/** real touch input, so it triggers gesture libraries as well as native scrolling */
+export async function swipe(page: Page, direction: 'left' | 'right') {
+  const session = await page.context().newCDPSession(page)
+  const step = direction === 'left' ? -50 : 50
+  let x = 640 - 4 * step
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: 360 }] })
+  for (let i = 0; i < 8; i++) {
+    await page.waitForTimeout(12)
+    x += step
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: 360 }] })
+  }
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await session.detach()
+}
+
+/** color of a single pixel of a screenshot */
+async function pixel(page: Page, x: number, y: number): Promise<number[]> {
+  const png = await page.screenshot({ clip: { x, y, width: 1, height: 1 } })
+  const data: Buffer[] = []
+  for (let offset = 8; offset < png.length; ) {
+    const length = png.readUInt32BE(offset)
+    if (png.toString('latin1', offset + 4, offset + 8) === 'IDAT') {
+      data.push(png.subarray(offset + 8, offset + 8 + length))
+    }
+    offset += length + 12
+  }
+  // filter type, then red, green and blue
+  return [...zlib.inflateSync(Buffer.concat(data)).subarray(1, 4)]
+}

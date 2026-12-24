@@ -1,0 +1,34 @@
+import { defineConfig } from '@playwright/test'
+import path from 'node:path'
+import type { AppOptions } from './tests/helpers'
+
+const dir = process.env.CONSUMER_DIR
+if (!dir) {
+  throw new Error('Run the consumer test with: npm run test:consumer')
+}
+
+const serve = (app: string, port: number) => ({
+  command: `node serve.mjs "${path.join(dir, app, 'dist', app, 'browser')}" ${port}`,
+  url: `http://localhost:${port}/`,
+})
+
+export default defineConfig<AppOptions>({
+  testDir: 'tests',
+  outputDir: path.join(dir, 'test-results'),
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  timeout: 20_000,
+  reporter: 'list',
+  use: {
+    browserName: 'chromium',
+    viewport: { width: 1280, height: 720 },
+    hasTouch: true,
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'zoneless', testIgnore: 'readme.spec.ts', use: { zoneless: true, baseURL: 'http://localhost:4821' } },
+    { name: 'zone', testIgnore: 'readme.spec.ts', use: { zoneless: false, baseURL: 'http://localhost:4822' } },
+    { name: 'readme', testMatch: 'readme.spec.ts' },
+  ],
+  webServer: [serve('zoneless', 4821), serve('zone', 4822)],
+})

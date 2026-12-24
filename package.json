@@ -7,6 +7,7 @@
     "start-net": "ng serve --host 0.0.0.0 --disable-host-check",
     "build": "ng build angular2-image-gallery-demo --configuration production",
     "test": "ng test",
+    "test:consumer": "node consumer-test/run.mjs",
     "lint": "ng lint",
     "lib": "ng build angular2-image-gallery --configuration production && tsc -p scripts && cp scripts/build/convert.js dist/angular2-image-gallery/ && cp README.md dist/angular2-image-gallery/"
   },
