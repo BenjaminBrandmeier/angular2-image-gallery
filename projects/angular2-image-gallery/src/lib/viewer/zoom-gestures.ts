@@ -123,6 +123,11 @@ export class ZoomGestures {
     })
   }
 
+  /** The slides show other images than before. */
+  imagesChanged(): void {
+    this.safely(() => this.reset())
+  }
+
   /** The carousel has another size. */
   resized(widthChanged: boolean): void {
     this.safely(() => {

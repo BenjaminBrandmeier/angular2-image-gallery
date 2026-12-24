@@ -60,6 +60,7 @@ export class ViewerCarouselComponent {
   /** the image that is zoomed, and how much */
   private readonly magnified = signal<{ index: number; zoom: number } | undefined>(undefined)
   private gestures?: ZoomGestures
+  private shownImages?: readonly ImageMetadata[]
 
   /** everything about the images that does not depend on the size of the carousel */
   private readonly sources = computed(() =>
@@ -142,10 +143,14 @@ export class ViewerCarouselComponent {
 
     afterRenderEffect(() => {
       const index = this.index()
-      // other images are other slides
-      this.images()
+      const images = this.images()
       if (this.ready && index !== this.current) {
         this.goTo(index)
+      }
+      if (images !== this.shownImages) {
+        // the elements of the slides stay, a zoomed one would show another image as large as the one before
+        this.shownImages = images
+        this.gestures?.imagesChanged()
       }
       this.gestures?.indexChanged(index)
     })
