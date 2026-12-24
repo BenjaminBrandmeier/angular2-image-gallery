@@ -155,4 +155,99 @@ describe('ViewerHistory', () => {
     window.dispatchEvent(new Event('scroll'))
     expect(scrollTo).not.toHaveBeenCalled()
   })
+
+  describe('in a browser that tells whether the user is active', () => {
+    const userIs = (isActive: boolean) => Object.defineProperty(navigator, 'userActivation', { value: { isActive }, configurable: true })
+    const key = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+    /** counts the entries that are added: the length of the history does not grow after a step back */
+    let added: ReturnType<typeof vi.spyOn>
+
+    beforeEach(() => {
+      added = vi.spyOn(history, 'pushState')
+    })
+
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'userActivation')
+    })
+
+    it('adds the entry right away when the user opened the viewer', () => {
+      userIs(true)
+
+      viewerHistory.open()
+
+      expect(added).toHaveBeenCalledOnce()
+    })
+
+    it('adds no entry when the page opened the viewer by itself', () => {
+      userIs(false)
+
+      viewerHistory.open()
+
+      expect(added).not.toHaveBeenCalled()
+      expect(history.state).toEqual({ app: 'state' })
+    })
+
+    it.each(['keydown', 'pointerup', 'pointercancel', 'touchend', 'touchcancel', 'wheel'])(
+      'adds the entry with the first thing the user does in the viewer: %s',
+      async (type) => {
+        userIs(false)
+        viewerHistory.open()
+
+        window.dispatchEvent(new Event(type))
+        window.dispatchEvent(new Event(type))
+        key('ArrowRight')
+
+        expect(added).toHaveBeenCalledOnce()
+        expect(history.state).toMatchObject({ app: 'state' })
+        expect(history.state).not.toEqual({ app: 'state' })
+        // and Back closes the viewer
+        await step(() => history.back())
+        expect(closedByBack).toBe(1)
+      }
+    )
+
+    it('adds no entry for Escape, which closes the viewer', () => {
+      userIs(false)
+      viewerHistory.open()
+
+      key('Escape')
+
+      expect(added).not.toHaveBeenCalled()
+    })
+
+    it('adds no entry any more once the viewer is closed', () => {
+      userIs(false)
+      const then = vi.fn()
+      viewerHistory.open()
+
+      viewerHistory.close(then)
+      key('ArrowRight')
+
+      expect(then).toHaveBeenCalledOnce()
+      expect(added).not.toHaveBeenCalled()
+      expect(history.state).toEqual({ app: 'state' })
+    })
+
+    it('waits for the user again when the viewer is opened once more', () => {
+      userIs(false)
+      viewerHistory.open()
+      viewerHistory.close(() => {})
+
+      viewerHistory.open()
+      expect(added).not.toHaveBeenCalled()
+      key('ArrowRight')
+
+      expect(added).toHaveBeenCalledOnce()
+    })
+
+    it('stops waiting for the user when it is destroyed', () => {
+      userIs(false)
+      viewerHistory.open()
+
+      viewerHistory.destroy()
+      key('ArrowRight')
+
+      expect(added).not.toHaveBeenCalled()
+    })
+  })
 })
