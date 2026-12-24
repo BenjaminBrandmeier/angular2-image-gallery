@@ -15,10 +15,10 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npm run lint
       - run: npm run lib
       - run: npm run build
       - run: npm test
+      - run: npm run lint
 
   consumer-test:
     runs-on: ubuntu-latest

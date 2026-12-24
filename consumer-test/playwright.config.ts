@@ -17,7 +17,7 @@ export default defineConfig<AppOptions>({
   outputDir: path.join(dir, 'test-results'),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  timeout: 20_000,
+  timeout: 60_000, // generous, because test.fail() does not accept a timeout of the whole test as failure
   reporter: 'list',
   use: {
     browserName: 'chromium',
