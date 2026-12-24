@@ -1,10 +1,9 @@
 import fs from 'fs'
 import path from 'path'
-import minimist from 'minimist'
 import process from 'process'
+import { parseArgs } from 'util'
 import appRoot from 'app-root-path'
 import gm from 'gm'
-import mkdirp from 'mkdirp'
 import one from 'onecolor'
 
 type ImageMetadata = {
@@ -31,15 +30,29 @@ const resolutions = [
 ]
 
 async function execute() {
-  const argv = minimist(process.argv.slice(2))
-  const [webPath, targetDirectory, sourceDirectory, sortFunction] = await parseArguments(argv)
+  const [webPath, targetDirectory, sourceDirectory, sortFunction] = await parseArguments(readCommandLine())
   let imageMetadata = await convert(targetDirectory, sourceDirectory)
   imageMetadata = await provideImageInformation(webPath, imageMetadata, targetDirectory)
   imageMetadata = await sortFunction(imageMetadata)
   await saveMetadataFile(imageMetadata, targetDirectory)
 }
 
-async function parseArguments(argv: minimist.ParsedArgs): Promise<any[]> {
+function readCommandLine() {
+  return parseArgs({
+    options: {
+      n: { type: 'boolean', short: 'n' },
+      d: { type: 'boolean', short: 'd' },
+      c: { type: 'boolean', short: 'c' },
+      gName: { type: 'string' },
+      outputDir: { type: 'string' },
+      remoteBaseUrl: { type: 'string' },
+    },
+    allowPositionals: true,
+    strict: false, // ignore unknown flags
+  })
+}
+
+async function parseArguments({ values: argv, positionals }: { values: any; positionals: string[] }): Promise<any[]> {
   let webPath = 'assets/img/gallery/'
   let targetDirectory = appRoot.path + '/src/assets/img/gallery/'
 
@@ -65,7 +78,7 @@ async function parseArguments(argv: minimist.ParsedArgs): Promise<any[]> {
     }
     webPath = remoteBaseUrl
   }
-  const sourceDirectory = determineSourceDirectory(argv)
+  const sourceDirectory = determineSourceDirectory(positionals)
 
   await logInfo(`\nImages will be scanned from this location:\n${sourceDirectory}`)
   await logInfo(`\nImages will be exported to this location:\n${targetDirectory}`)
@@ -76,16 +89,16 @@ async function parseArguments(argv: minimist.ParsedArgs): Promise<any[]> {
   return [webPath, targetDirectory, sourceDirectory, sortFunction]
 }
 
-function determineSourceDirectory(argv: minimist.ParsedArgs) {
-  if (argv['_'].length == 0) {
+function determineSourceDirectory(positionals: string[]) {
+  if (positionals.length == 0) {
     exitWithError('No path specified!', 'Usage: node node_modules/angular2-image-gallery/convert.js <path/to/your/images>')
-  } else if (argv['_'].length > 1) {
+  } else if (positionals.length > 1) {
     exitWithError(
       'Illegally specified more than one argument!',
       'Usage: node node_modules/angular2-image-gallery/convert.js <path/to/your/images>'
     )
   }
-  return path.join(argv._[0], '/')
+  return path.join(positionals[0], '/')
 }
 
 async function logInfo(message: string) {
@@ -124,10 +137,10 @@ function isConvertableImage(filePath: string): boolean {
 
 async function createFolderStructure(targetDirectory: string): Promise<void> {
   await logInfo('\nCreating folder structure...')
-  await mkdirp(targetDirectory + 'raw')
+  await fs.promises.mkdir(targetDirectory + 'raw', { recursive: true })
 
   for (let resolution of resolutions) {
-    await mkdirp(targetDirectory + resolution.name)
+    await fs.promises.mkdir(targetDirectory + resolution.name, { recursive: true })
   }
 
   console.log('...done.')
@@ -324,7 +337,7 @@ async function sortByPrimaryColor(imageMetadata: ImageMetadata[]): Promise<Image
   return sortedByColors
 }
 
-async function determineSortFunction(argv: minimist.ParsedArgs) {
+async function determineSortFunction(argv: any) {
   switch (true) {
     case argv['d']:
       await logInfo('Going to sort images by actual creation time (EXIF).')
