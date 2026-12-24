@@ -1,10 +1,10 @@
 // Root component of the generated apps. The url picks the scenario: /?scenario=default
 import { Component, signal } from '@angular/core'
-import { Angular2ImageGalleryModule } from 'angular2-image-gallery'
+import { GalleryComponent, ViewerComponent } from 'angular2-image-gallery'
 
 @Component({
   selector: 'app-root',
-  imports: [Angular2ImageGalleryModule],
+  imports: [GalleryComponent, ViewerComponent],
   // The padding keeps the corners of the page white as long as no viewer covers them.
   styles: ':host { display: block; padding: 40px }',
   template: `
@@ -25,8 +25,8 @@ import { Angular2ImageGalleryModule } from 'angular2-image-gallery'
         <gallery [galleryName]="galleryName()" [metadataUri]="metadataUri()" />
       }
       @case ('external-viewer') {
-        <gallery [galleryName]="''" [includeViewer]="false" />
-        <viewer />
+        <gallery #gallery [galleryName]="''" [includeViewer]="false" />
+        <viewer [gallery]="gallery" />
       }
       @case ('lazy') {
         <gallery [flexImageSize]="40" [lazyLoadGalleryImages]="true" />

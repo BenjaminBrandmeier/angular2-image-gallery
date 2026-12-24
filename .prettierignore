@@ -5,3 +5,5 @@
 .angular
 /consumer-test/fixtures/gallery
 /projects/angular2-image-gallery/src/lib/gallery/layout.characterization.json
+# Prettier 2 does not know the control flow of Angular templates
+/projects/angular2-image-gallery/src/lib/gallery/gallery.component.html

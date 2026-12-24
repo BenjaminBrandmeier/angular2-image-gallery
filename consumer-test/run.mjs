@@ -116,11 +116,11 @@ async function createReadmeApp(dir, name, library) {
   fs.writeFileSync(
     path.join(app, 'src/app/app.ts'),
     `import { Component } from '@angular/core'
-import { Angular2ImageGalleryModule } from 'angular2-image-gallery'
+import { GalleryComponent } from 'angular2-image-gallery'
 
 @Component({
   selector: 'app-root',
-  imports: [Angular2ImageGalleryModule],
+  imports: [GalleryComponent],
   template: \`@if (named) { ${namedTemplate} } @else { ${defaultTemplate} }\`,
 })
 export class App {

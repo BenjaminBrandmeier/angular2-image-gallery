@@ -1,12 +1,13 @@
-import { ImageService } from '../services/image.service'
-import { ChangeDetectorRef, Component, inject, ChangeDetectionStrategy } from '@angular/core'
+import { NgClass, NgFor, NgIf } from '@angular/common'
+import { ChangeDetectorRef, Component, effect, inject, input, untracked, ChangeDetectionStrategy } from '@angular/core'
 import { animate, state, style, transition, trigger } from '@angular/animations'
 import { DomSanitizer } from '@angular/platform-browser'
 import { ImageMetadata } from '../data/image-metadata'
+import type { GalleryComponent } from '../gallery/gallery.component'
 
 @Component({
-  standalone: false,
   selector: 'viewer',
+  imports: [NgClass, NgFor, NgIf],
   templateUrl: './viewer.component.html',
   styleUrls: ['./viewer.component.sass'],
   host: {
@@ -99,6 +100,9 @@ import { ImageMetadata } from '../data/image-metadata'
   ],
 })
 export class ViewerComponent {
+  /** The gallery whose images this viewer shows. */
+  readonly gallery = input.required<GalleryComponent>()
+
   showViewer: boolean
   images: Array<ImageMetadata> = []
   currentIdx: number = 0
@@ -110,24 +114,21 @@ export class ViewerComponent {
   private qualitySelectorShown: boolean = false
   private qualitySelected: string = 'auto'
   private swipeStart: PointerEvent
+  private galleryImages: readonly ImageMetadata[]
   private changeDetectorRef = inject(ChangeDetectorRef)
 
-  constructor(private imageService: ImageService, private sanitizer: DomSanitizer) {
-    imageService.imagesUpdated$.subscribe((images) => {
-      this.images = images
-      this.changeDetectorRef.markForCheck()
-    })
-    imageService.imageSelectedIndexUpdated$.subscribe((newIndex) => {
-      this.currentIdx = newIndex
-      this.images.forEach((image) => (image['active'] = false))
-      this.images[this.currentIdx]['active'] = true
-      this.transform = 0
-      this.updateQuality()
-      this.changeDetectorRef.markForCheck()
-    })
-    imageService.showImageViewerChanged$.subscribe((showViewer) => {
-      this.showViewer = showViewer
-      this.changeDetectorRef.markForCheck()
+  constructor(private sanitizer: DomSanitizer) {
+    effect(() => {
+      const gallery = this.gallery()
+      const index = gallery.viewerIndex()
+      untracked(() => {
+        if (index === undefined) {
+          this.showViewer = false
+        } else {
+          this.show(gallery.allImages(), index)
+        }
+        this.changeDetectorRef.markForCheck()
+      })
     })
     this.math = Math
   }
@@ -234,7 +235,7 @@ export class ViewerComponent {
   closeViewer(): void {
     this.images.forEach((image) => (image['transition'] = undefined))
     this.images.forEach((image) => (image['active'] = false))
-    this.imageService.showImageViewer(false)
+    this.gallery().closeViewer()
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -281,6 +282,20 @@ export class ViewerComponent {
 
   sanitizedImageUrl(img: any, index: number) {
     return this.sanitizer.bypassSecurityTrustStyle(this.rawImageUrl(img, index))
+  }
+
+  private show(images: readonly ImageMetadata[], index: number): void {
+    if (images !== this.galleryImages) {
+      // The viewer keeps its state in the images. It gets copies for that, the images of the gallery stay as they are.
+      this.galleryImages = images
+      this.images = images.map((image) => ({ ...image }))
+    }
+    this.currentIdx = index
+    this.images.forEach((image) => (image['active'] = false))
+    this.images[this.currentIdx]['active'] = true
+    this.transform = 0
+    this.updateQuality()
+    this.showViewer = true
   }
 
   private rawImageUrl(img: any, index: number) {

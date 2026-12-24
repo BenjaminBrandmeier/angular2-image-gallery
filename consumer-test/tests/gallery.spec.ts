@@ -3,7 +3,6 @@ import {
   expect,
   expectViewerShows,
   imagesIn,
-  knownBug,
   nextPage,
   open,
   openViewers,
@@ -86,7 +85,6 @@ test('loads data.json exactly once, even if [flexImageSize] changes', async ({ p
 })
 
 test('two galleries: a click opens one viewer', async ({ page }) => {
-  knownBug(3, 'all galleries share one ImageService')
   await open(page, 'two-galleries')
   await thumbnail(page, 3).click()
   await expectViewerShows(page, 3)
@@ -94,7 +92,6 @@ test('two galleries: a click opens one viewer', async ({ page }) => {
 })
 
 test('thumbnails have accessible names and can be reached by keyboard', async ({ page }) => {
-  knownBug(3, 'thumbnails are plain images')
   await open(page, 'default')
   await expect(page.getByRole('button', { name: 'Image 3 of 12' })).toBeVisible()
   for (let i = 0; i < 3; i++) {

@@ -82,7 +82,6 @@ test('no errors in the console', async ({ page }) => {
 })
 
 test('viewer loads the same files after the thumbnails were enlarged and reduced again', async ({ page }) => {
-  knownBug(3, 'the layout of the gallery overwrites the sizes in the metadata, the viewer then picks a larger resolution')
   const requestsOfViewer = async (resize: boolean) => {
     await open(page, 'image-size')
     await expect.poll(() => visibleImages(page)).toEqual(allImages)

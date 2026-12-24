@@ -2,7 +2,7 @@
  * Public API Surface of angular2-image-gallery
  */
 
-export * from './lib/services/image.service'
-export * from './lib/gallery/gallery.component'
-export * from './lib/viewer/viewer.component'
-export * from './lib/angular2-image-gallery.module'
+export { GalleryComponent } from './lib/gallery/gallery.component'
+export { ViewerComponent } from './lib/viewer/viewer.component'
+export { Angular2ImageGalleryModule } from './lib/angular2-image-gallery.module'
+export type { ImageMetadata } from './lib/data/image-metadata'

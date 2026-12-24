@@ -1,43 +1,55 @@
-/* Image gallery */
-
-.innerGalleryContainer
-    position: relative
-
-
 .galleryContainer
     height: 100%
     width: 100%
     overflow: hidden
 
 
-.innerGalleryContainer img:last-child
-    /* important to overwrite inline css and prevent chrome flickering bug */
-    margin-right: -1px !important
+.imagerow
+    display: flex
+    /* a row always ended 1px before the right edge of the gallery */
+    margin-right: 1px
+    overflow: hidden
 
 
-.galleryContainer img:hover
-    -webkit-filter: brightness(50%)
-    filter: brightness(50%)
-    transition: all ease-out 0.2s
+button
+    appearance: none
+    margin: 0
+    padding: 0
+    border: 0
+    border-radius: 0
+    background: none
+    color: inherit
+    font: inherit
     cursor: pointer
 
 
-.imagerow
-    margin-right: 1px
-    overflow: hidden
-    display: flex
+.thumbnail
+    position: relative
+    /* the last row may be wider than the gallery */
+    flex: none
 
 
-::-webkit-scrollbar
-    display: none
+.thumbnail img
+    display: block
+    width: 100%
+    height: 100%
 
 
-.asyncLoadingContainer
+img:hover, .thumbnail:focus-visible img
+    filter: brightness(50%)
+    transition: all ease-out 0.2s
+
+
+.thumbnail:focus-visible
+    outline: none
+
+
+/* a ring inside of the image: outside the row would cut it off, and an outline would be hidden by the darkened image */
+.thumbnail:focus-visible::after
+    content: ''
     position: absolute
-    background-color: transparent
-    height: 0px
-    width: 0px
-    bottom: 120px
+    inset: 0
+    border: 3px solid #fff
 
 
 .pagerContainer
@@ -45,23 +57,9 @@
     width: 180px
 
 
-@media (max-width: 700px)
-    .pagerContainer
-        margin: 40px auto
-        width: 150px
-
-
-
-.pager
+.pager img
     display: block
     height: 60px
-
-
-@media (max-width: 700px)
-    .pager
-        display: block
-        height: 45px
-
 
 
 .pager.inactive
@@ -77,3 +75,9 @@
     float: right
 
 
+@media (max-width: 700px)
+    .pagerContainer
+        width: 150px
+
+    .pager img
+        height: 45px

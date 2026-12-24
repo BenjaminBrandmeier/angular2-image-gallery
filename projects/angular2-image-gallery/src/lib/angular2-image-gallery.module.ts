@@ -1,13 +1,13 @@
 import { NgModule } from '@angular/core'
-import { ImageService } from './services/image.service'
 import { GalleryComponent } from './gallery/gallery.component'
 import { ViewerComponent } from './viewer/viewer.component'
-import { CommonModule } from '@angular/common'
 
+/**
+ * @deprecated The components are standalone. Import `GalleryComponent` directly, and `ViewerComponent` if you place
+ * the viewer yourself.
+ */
 @NgModule({
-  imports: [CommonModule],
-  declarations: [GalleryComponent, ViewerComponent],
-  providers: [ImageService],
+  imports: [GalleryComponent, ViewerComponent],
   exports: [GalleryComponent, ViewerComponent],
 })
 export class Angular2ImageGalleryModule {}
