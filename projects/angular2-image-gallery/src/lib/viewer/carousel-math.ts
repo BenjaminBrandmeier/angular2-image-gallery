@@ -1,5 +1,8 @@
 import { Size } from '../gallery/layout'
 
+/** space between two slides in px */
+export const gap = 24
+
 /** the largest size of an image with the given ratio (width / height) that fits into a box */
 export function fit(ratio: number, box: Size): Size {
   const width = Math.min(box.width, box.height * ratio)

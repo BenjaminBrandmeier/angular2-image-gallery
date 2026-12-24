@@ -50,6 +50,15 @@
     touch-action: pan-x
 
 
+/* A zoomed image belongs to the gestures of the viewer alone: one finger moves it, the browser scrolls nothing. */
+.slide.zoomed
+    touch-action: none
+
+
+.slide.zoomed img
+    will-change: transform
+
+
 img
     display: block
     flex: none

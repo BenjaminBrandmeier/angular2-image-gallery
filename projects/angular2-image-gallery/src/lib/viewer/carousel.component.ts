@@ -14,10 +14,8 @@ import {
 } from '@angular/core'
 import { altText, ImageMetadata, resolutionsBySize, srcset } from '../data/image-metadata'
 import { Size } from '../gallery/layout'
-import { fit, isNear, nearestSlide, slideAfterDrag } from './carousel-math'
-
-/** space between two slides in px */
-export const gap = 24
+import { fit, gap, isNear, nearestSlide, slideAfterDrag } from './carousel-math'
+import { ZoomGestures } from './zoom-gestures'
 /** how long the active slide is defended after the carousel got another width, in ms */
 const guardTime = 1500
 
@@ -37,9 +35,9 @@ interface Drag {
  * swiping, momentum and trackpads are its business. This component keeps `index` and the scroll position in step,
  * renders the images near the one in sight and lets a mouse drag the slides.
  *
- * The viewer around it knows nothing but `images` and `index`. Zooming and panning an image are not part of this
- * component. A unit for that listens to the gestures on `element` and builds on `size`, `slide()`, `fitted()`,
- * `aligned()` and `index`, which it sets to move on to another image.
+ * The viewer around it knows nothing but `images` and `index`. Zooming an image and moving the zoomed image are not
+ * part of this component but of `ZoomGestures`, which listens on `element` and builds on `size`, `slide()`,
+ * `fitted()`, `magnify()` and `index`.
  */
 @Component({
   selector: 'viewer-carousel',
@@ -59,6 +57,9 @@ export class ViewerCarouselComponent {
   readonly size = this.box.asReadonly()
   /** the slide in the middle right now, which is not `index` while the carousel is on its way there */
   private readonly inSight = signal<number | undefined>(undefined)
+  /** the image that is zoomed, and how much */
+  private readonly magnified = signal<{ index: number; zoom: number } | undefined>(undefined)
+  private gestures?: ZoomGestures
 
   /** everything about the images that does not depend on the size of the carousel */
   private readonly sources = computed(() =>
@@ -81,12 +82,15 @@ export class ViewerCarouselComponent {
     const box = this.box()
     const index = this.index()
     const inSight = this.inSight()
+    const magnified = this.magnified()
     return this.sources().map((source, slide) => {
       if (!box.width || !isNear(slide, index, inSight ?? index)) {
         return undefined
       }
       const size = fit(source.ratio, box)
-      return { ...source, ...size, sizes: `${Math.ceil(size.width)}px` }
+      // a zoomed image is larger on screen, the browser picks the file for that
+      const zoom = magnified?.index === slide ? magnified.zoom : 1
+      return { ...source, ...size, sizes: `${Math.ceil(size.width * zoom)}px` }
     })
   })
 
@@ -115,14 +119,18 @@ export class ViewerCarouselComponent {
       this.zone.runOutsideAngular(() => {
         observer.observe(element)
         element.addEventListener('scroll', this.onScroll, { passive: true })
-        element.addEventListener('touchstart', this.userScrolls, { passive: true })
-        element.addEventListener('wheel', this.userScrolls, { passive: true })
+        // Capturing, to keep them apart from the listeners of the gestures for the same events: zone.js puts all
+        // listeners of an event on an element into one, and that one would be passive for the gestures as well.
+        element.addEventListener('touchstart', this.userScrolls, { passive: true, capture: true })
+        element.addEventListener('wheel', this.userScrolls, { passive: true, capture: true })
         element.addEventListener('pointerdown', this.onPointerDown)
         element.addEventListener('pointermove', this.onPointerMove)
         element.addEventListener('pointerup', this.onPointerUp)
         element.addEventListener('pointercancel', this.onPointerUp)
+        this.gestures = new ZoomGestures(this)
       })
       destroyRef.onDestroy(() => {
+        this.gestures?.destroy()
         observer.disconnect()
         cancelAnimationFrame(this.frame)
         clearTimeout(this.guardTimer)
@@ -137,10 +145,11 @@ export class ViewerCarouselComponent {
       if (this.ready && index !== this.current) {
         this.goTo(index)
       }
+      this.gestures?.indexChanged(index)
     })
   }
 
-  // ---- for a unit that zooms and pans the image of a slide ----
+  // ---- for the gestures that zoom the image of a slide and move it ----
 
   /** the element that scrolls, with one child per slide */
   get element(): HTMLElement {
@@ -157,9 +166,14 @@ export class ViewerCarouselComponent {
     return fit(this.sources()[index].ratio, this.box())
   }
 
-  /** whether the carousel rests on the slide of `index`, and is not on its way between two slides */
-  aligned(): boolean {
-    return Math.abs(this.element.scrollLeft - this.current * this.step) <= 2
+  /** The image of a slide is shown `zoom` times as large as it fits. */
+  magnify(index: number, zoom: number): void {
+    const magnified = this.magnified()
+    if (zoom > 1) {
+      this.magnified.set({ index, zoom })
+    } else if (magnified?.index === index) {
+      this.magnified.set(undefined)
+    }
   }
 
   // ---- scroll position and index ----
@@ -242,6 +256,7 @@ export class ViewerCarouselComponent {
         }
       }, guardTime)
     }
+    this.gestures?.resized(widthChanged)
   }
 
   private correct(): void {
