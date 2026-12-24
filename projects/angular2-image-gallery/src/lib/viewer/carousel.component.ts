@@ -98,6 +98,7 @@ export class ViewerCarouselComponent {
   private current = 0
   /** set while the carousel scrolls to a slide by itself: the slides it passes are not the user's choice */
   private target?: number
+  private arrival?: ReturnType<typeof setTimeout>
   private ready = false
   private frame = 0
   private guardUntil = 0
@@ -134,6 +135,7 @@ export class ViewerCarouselComponent {
         observer.disconnect()
         cancelAnimationFrame(this.frame)
         clearTimeout(this.guardTimer)
+        clearTimeout(this.arrival)
         this.settle?.()
       })
     })
@@ -191,6 +193,7 @@ export class ViewerCarouselComponent {
     if (next && !reducedMotion()) {
       this.target = index
       this.element.scrollTo({ left, behavior: 'smooth' })
+      this.expectArrival()
     } else {
       this.target = undefined
       this.element.scrollLeft = left
@@ -212,7 +215,10 @@ export class ViewerCarouselComponent {
     this.inSight.set(nearest)
     if (this.target !== undefined) {
       if (nearest === this.target) {
+        // from here on scroll snap takes the carousel to the slide, whatever happens
         this.target = undefined
+      } else {
+        this.expectArrival()
       }
     } else if (nearest !== this.current) {
       if (performance.now() < this.guardUntil) {
@@ -222,6 +228,20 @@ export class ViewerCarouselComponent {
         this.index.set(nearest)
       }
     }
+  }
+
+  /**
+   * A smooth scroll can end before it is halfway, whoever stopped it, and scroll snap pulls the carousel back then. If
+   * the carousel has not moved for a moment and is still on its way, it jumps to where it was going.
+   */
+  private expectArrival(): void {
+    clearTimeout(this.arrival)
+    this.arrival = setTimeout(() => {
+      if (this.target !== undefined && !this.settle) {
+        this.target = undefined
+        this.align()
+      }
+    }, 150)
   }
 
   /** from here on every movement of the carousel is what the user wants */
