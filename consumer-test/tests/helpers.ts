@@ -115,7 +115,7 @@ export const pageHeight = (page: Page) => page.evaluate(() => Math.ceil(document
 export const clickClose = (page: Page) => page.mouse.click(1247, 33)
 
 /** the arrows below the gallery */
-export const pageArrows = (page: Page) => page.locator('gallery img[src^="data:"]')
+export const pageArrows = (page: Page) => page.locator('gallery .pager')
 export const nextPage = (page: Page) => pageArrows(page).last().click()
 export const previousPage = (page: Page) => pageArrows(page).first().click()
 
