@@ -32,10 +32,19 @@ export const imagesIn = (paths: string[]) =>
 
 export const open = (page: Page, scenario: string) => page.goto(`/?scenario=${scenario}`)
 
-/** errors in the console of the page from now on, also the ones the browser itself reports there */
+/**
+ * Errors and warnings in the console of the page from now on, also the ones the browser itself reports there. With
+ * one exception: Angular warns apps about an image that is loaded lazily although it is the largest one on screen
+ * (NG0913), which is what a gallery with lazy loading shows first.
+ */
 export function recordErrors(page: Page): string[] {
   const errors: string[] = []
-  page.on('console', (message) => message.type() === 'error' && errors.push(message.text().split('\n')[0]))
+  page.on('console', (message) => {
+    const text = message.text().split('\n')[0]
+    if (['error', 'warning'].includes(message.type()) && !text.includes('NG0913')) {
+      errors.push(text)
+    }
+  })
   page.on('pageerror', (error) => errors.push(error.message.split('\n')[0]))
   return errors
 }
@@ -142,6 +151,30 @@ export const expectViewerShows = (page: Page, number: number) =>
   expect.poll(() => imageInViewer(page), { message: `viewer shows image ${number}` }).toBe(number)
 
 export const expectViewerClosed = (page: Page) => expect.poll(() => imageInViewer(page), { message: 'viewer is closed' }).toBe(0)
+
+type Harness = {
+  show(index?: number): void
+  showSecond(index?: number): void
+  images(numbers: number[] | null): void
+  close(): void
+}
+
+/**
+ * Lets the app of the harness do something in its own code, with no user involved: `appDoes(page, 'show', 5)` sets
+ * its value of `viewerIndex`, `'images'` replaces the images it passes to the gallery by the fixtures with these
+ * numbers, `'close'` calls `closeViewer()`.
+ */
+export const appDoes = <Action extends keyof Harness>(page: Page, action: Action, ...args: Parameters<Harness[Action]>) =>
+  page.evaluate(
+    ([action, args]) => {
+      const { harness } = window as unknown as { harness: Record<string, (...args: unknown[]) => void> }
+      harness[action](...args)
+    },
+    [action, args] as const
+  )
+
+/** what the app of the harness shows of its own state, e.g. its value of `viewerIndex` or the events it got */
+export const appShows = (page: Page, what: string) => page.getByLabel(what, { exact: true })
 
 /** how many viewers are stacked in the middle of the screen */
 export const openViewers = (page: Page) =>

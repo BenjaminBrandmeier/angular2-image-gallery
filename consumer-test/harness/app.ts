@@ -1,6 +1,6 @@
 // Root component of the generated apps. The url picks the scenario: /?scenario=default
 import { AsyncPipe } from '@angular/common'
-import { Component, inject, signal, ViewEncapsulation } from '@angular/core'
+import { ChangeDetectionStrategy, Component, inject, NgZone, signal, viewChild, ViewEncapsulation } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { Router, RouterLink, RouterOutlet } from '@angular/router'
 import { Subject } from 'rxjs'
@@ -33,6 +33,34 @@ function metadata(number: number, ratio: number, resolutions = Object.keys(heigh
     alt,
     resolutions: Object.freeze(Object.fromEntries(resolutions.map((resolution) => [resolution, size(resolution)]))),
   })
+}
+
+// the same order as in fixtures/images.mjs
+const ratios = [3 / 2, 2 / 3, 1, 4 / 3, 3, 3 / 2, 3 / 4, 3 / 2, 1, 2 / 3, 5 / 2, 4 / 3]
+const fixtures = ratios.map((ratio, index) => metadata(index + 1, ratio))
+
+const parameters = new URLSearchParams(location.search)
+/** the value of viewerIndex an app starts with: ?start=4, ?start=NaN, nothing for none */
+const startIndex = (name = 'start') => (parameters.has(name) ? Number(parameters.get(name)) : undefined)
+
+/**
+ * An app as they were written before signals: it is checked on every change detection, and its template shows plain
+ * fields that the gallery writes to.
+ */
+@Component({
+  selector: 'app-plain-fields',
+  imports: [GalleryComponent],
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- the point of this component
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <gallery [(viewerIndex)]="image" (viewerChange)="open = $event; changes = changes + 1" />
+    <output aria-label="plain fields">image {{ image }}, open {{ open }}, changes {{ changes }}</output>
+  `,
+})
+export class PlainFields {
+  image = startIndex()
+  open = false
+  changes = 0
 }
 
 /** an app that still imports the module instead of the standalone components */
@@ -84,7 +112,7 @@ export class ButtonStyles {}
 
 @Component({
   selector: 'app-root',
-  imports: [AsyncPipe, GalleryComponent, ViewerComponent, ModuleUser, ButtonStyles, RouterLink, RouterOutlet],
+  imports: [AsyncPipe, GalleryComponent, ViewerComponent, ModuleUser, ButtonStyles, PlainFields, RouterLink, RouterOutlet],
   // The padding keeps the corners of the page white as long as no viewer covers them.
   styles: ':host { display: block; padding: 40px }',
   template: `
@@ -164,12 +192,50 @@ export class ButtonStyles {}
         <gallery [galleryName]="''" />
         <gallery [galleryName]="'second'" />
       }
+      @case ('viewer-index') {
+        <gallery
+          #indexed
+          [images]="imageSource === 'file' ? undefined : listed()"
+          [includeViewer]="viewerPlace === 'inside'"
+          [viewerIndex]="shown()"
+          (viewerIndexChange)="shown.set($event); logZone()"
+          (viewerChange)="logViewerChange($event); logZone()" />
+        @if (viewerPlace === 'external') {
+          <viewer [gallery]="indexed" />
+        }
+        <output aria-label="viewerIndex">{{ '' + shown() }}</output>
+        <output aria-label="viewerChange log">{{ viewerChanges().join(' ') }}</output>
+        <output aria-label="zone log">{{ zones().join(' ') }}</output>
+      }
+      @case ('two-viewer-indexes') {
+        <gallery [galleryName]="''" [(viewerIndex)]="shown" (viewerChange)="logViewerChange($event)" />
+        <gallery [galleryName]="'second'" [(viewerIndex)]="shownSecond" (viewerChange)="logSecondViewerChange($event)" />
+        <output aria-label="viewerIndex">{{ '' + shown() }}</output>
+        <output aria-label="viewerChange log">{{ viewerChanges().join(' ') }}</output>
+        <output aria-label="second viewerIndex">{{ '' + shownSecond() }}</output>
+        <output aria-label="second viewerChange log">{{ secondViewerChanges().join(' ') }}</output>
+      }
+      @case ('plain-fields') {
+        <app-plain-fields />
+      }
     }
   `,
 })
 export class App {
-  protected readonly scenario = new URLSearchParams(location.search).get('scenario')
+  protected readonly scenario = parameters.get('scenario')
   protected readonly viewerChanges = signal<boolean[]>([])
+  protected readonly secondViewerChanges = signal<boolean[]>([])
+  /** whether the handlers of the app were called inside of the zone of Angular */
+  protected readonly zones = signal<boolean[]>([])
+  /** the app's value of viewerIndex, for the first and the second gallery */
+  protected readonly shown = signal(startIndex())
+  protected readonly shownSecond = signal(startIndex('start2'))
+  /** ?images=4 passes the first four images to the gallery, ?images=late passes them later, nothing lets it load its file */
+  protected readonly imageSource = parameters.get('images') ?? 'file'
+  protected readonly listed = signal<ImageMetadata[] | null>(this.imageSource === '4' ? fixtures.slice(0, 4) : null)
+  /** ?viewer=external places the viewer next to the gallery, ?viewer=none leaves it out */
+  protected readonly viewerPlace = parameters.get('viewer') ?? 'inside'
+  private readonly indexed = viewChild<GalleryComponent>('indexed')
   /** everything the router does, e.g. NavigationStart NavigationEnd Scroll */
   protected readonly routerEvents = signal<string[]>([])
   protected readonly galleryName = signal('')
@@ -189,6 +255,18 @@ export class App {
     inject(Router)
       .events.pipe(takeUntilDestroyed())
       .subscribe((event) => this.routerEvents.update((events) => [...events, event.constructor.name]))
+
+    // What the code of an app does at a time of its own, with no user involved. An open viewer covers the page, so
+    // there is nothing to click for a test: it calls these.
+    Object.assign(window, {
+      harness: {
+        show: (index?: number) => this.shown.set(index),
+        showSecond: (index?: number) => this.shownSecond.set(index),
+        /** numbers of the fixture images, e.g. [4, 3, 2, 1], or null for "not there yet" */
+        images: (numbers: number[] | null) => this.listed.set(numbers && numbers.map((number) => fixtures[number - 1])),
+        close: () => this.indexed()?.closeViewer(),
+      },
+    })
   }
 
   /** an open viewer covers the page, so nothing on it can be clicked: the app closes it after a moment */
@@ -198,5 +276,13 @@ export class App {
 
   protected logViewerChange(visible: boolean) {
     this.viewerChanges.update((changes) => [...changes, visible])
+  }
+
+  protected logSecondViewerChange(visible: boolean) {
+    this.secondViewerChanges.update((changes) => [...changes, visible])
+  }
+
+  protected logZone() {
+    this.zones.update((zones) => [...zones, NgZone.isInAngularZone()])
   }
 }

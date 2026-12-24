@@ -16,7 +16,8 @@ const types = {
 http
   .createServer((request, response) => {
     const { pathname } = new URL(request.url, 'http://localhost')
-    const file = path.join(directory, pathname.endsWith('/') ? `${pathname}index.html` : pathname)
+    // a path without a file name is a route of the app, the page is the same for all of them
+    const file = path.join(directory, path.extname(pathname) ? pathname : 'index.html')
     fs.readFile(file, (error, content) => {
       response.writeHead(error ? 404 : 200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' })
       response.end(error ? 'not found' : content)

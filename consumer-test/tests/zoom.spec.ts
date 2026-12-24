@@ -163,14 +163,14 @@ test('zoom ends when the viewer moves on to another image by keyboard', async ({
 })
 
 test('viewer that is opened again while it still fades out shows the image as it fits', async ({ page }) => {
+  const errors = recordErrors(page)
   await openZoomed(page)
   await page.keyboard.press('Escape')
-  // The focus is back on the thumbnail, Enter opens its image again. Not within the same moment, no user is that
-  // fast, but long before the viewer has faded out.
-  await page.waitForTimeout(50)
+  // the focus is back on the thumbnail, Enter opens its image again
   await page.keyboard.press('Enter')
   await expectViewerShows(page, 3)
   expect(await zoom(page)).toBe(1)
+  expect(errors).toEqual([])
 
   await doubleTap(page, { x: 640, y: 360 })
   await expect.poll(() => zoom(page)).toBe(2.5)

@@ -1,4 +1,4 @@
-import { expect, expectViewerClosed, expectViewerShows, open, openViewer, test, thumbnail } from './helpers'
+import { appShows, expect, expectViewerClosed, expectViewerShows, open, openViewer, recordErrors, test, thumbnail } from './helpers'
 
 // An app with the Angular Router and two routes. Its router restores scroll positions.
 
@@ -94,4 +94,50 @@ test('link of the app works while the viewer was opened and closed before', asyn
   await page.goBack()
   await expect(page).toHaveURL(/\/gallery$/)
   await expect(page.getByText('gallery page number 2')).toBeVisible()
+})
+
+// The recipe of the README for links that lead straight into the viewer: the router binds ?image= to an input of the
+// page, and that is where viewerIndex starts.
+
+test('link with an image in its url opens the viewer on that image, and it closes like any other', async ({ page }) => {
+  await page.goto('/deep?scenario=router&image=4')
+  await expectViewerShows(page, 5)
+  await expect(appShows(page, 'shown image')).toHaveText('4')
+
+  await page.keyboard.press('ArrowRight')
+  await expectViewerShows(page, 6)
+  await expect(appShows(page, 'shown image')).toHaveText('5')
+  await page.keyboard.press('Escape')
+  await expectViewerClosed(page)
+  await expect(appShows(page, 'shown image')).toHaveText('undefined')
+  // the url is the link that was opened, the page does not rewrite it
+  await expect(page).toHaveURL(/image=4$/)
+})
+
+test('link of the app to another image moves on to it, and Back leads to the link before', async ({ page }) => {
+  await page.goto('/deep?scenario=router&image=4')
+  await expectViewerShows(page, 5)
+  await page.keyboard.press('Escape')
+  await expectViewerClosed(page)
+
+  await page.getByRole('link', { name: 'link to the eighth image' }).click()
+  await expectViewerShows(page, 8)
+  await expect(page).toHaveURL(/image=7$/)
+  // the entry of the viewer first, then the one of the link
+  await page.goBack()
+  await expectViewerClosed(page)
+  await expect(page).toHaveURL(/image=7$/)
+  await page.goBack()
+  await expect(page).toHaveURL(/image=4$/)
+  await expectViewerShows(page, 5)
+})
+
+test('link with something else than a number in its url shows the gallery', async ({ page }) => {
+  const errors = recordErrors(page)
+  await page.goto('/deep?scenario=router&image=abc')
+  await expect(thumbnail(page, 1)).toBeVisible()
+  await page.waitForTimeout(500)
+  await expectViewerClosed(page)
+  await expect(appShows(page, 'shown image')).toHaveText('NaN')
+  expect(errors).toEqual([])
 })

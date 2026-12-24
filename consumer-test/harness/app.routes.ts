@@ -1,6 +1,6 @@
 // Routes of the generated apps, used by the scenario "router". Every other scenario stays on the empty path.
-import { Component } from '@angular/core'
-import { Routes } from '@angular/router'
+import { Component, input, linkedSignal } from '@angular/core'
+import { RouterLink, Routes } from '@angular/router'
 import { GalleryComponent } from 'angular2-image-gallery'
 
 let galleryPages = 0
@@ -26,7 +26,24 @@ export class GalleryPage {
 })
 export class OtherPage {}
 
+/** The recipe of the README for links that lead straight into the viewer: /deep?image=4 */
+@Component({
+  selector: 'app-deep-link-page',
+  imports: [GalleryComponent, RouterLink],
+  template: `
+    <a routerLink="." [queryParams]="{ image: 7 }" queryParamsHandling="merge">link to the eighth image</a>
+    <gallery [(viewerIndex)]="shown" />
+    <output aria-label="shown image">{{ '' + shown() }}</output>
+  `,
+})
+export class DeepLinkPage {
+  /** the query parameter, set by the router */
+  readonly image = input(undefined, { transform: (value: string | undefined) => (value === undefined ? undefined : Number(value)) })
+  protected readonly shown = linkedSignal(() => this.image())
+}
+
 export const routes: Routes = [
   { path: 'gallery', component: GalleryPage },
   { path: 'other', component: OtherPage },
+  { path: 'deep', component: DeepLinkPage },
 ]

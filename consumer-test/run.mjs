@@ -77,10 +77,11 @@ const find = (pattern) => readme.match(pattern) ?? fail(`README.md does not cont
 
 /**
  * The router of the harness restores scroll positions, as many apps do. Such a router scrolls the page to the top
- * whenever it gets to see a step in the history that does not change the url. The rest of the generated config
+ * whenever it gets to see a step in the history that does not change the url. It also binds query parameters to
+ * inputs, which the recipe of the README for links into the viewer builds on. The rest of the generated config
  * stays, it decides about zone.js.
  */
-function restoreScrollPositions(app) {
+function configureRouter(app) {
   const file = path.join(app, 'src/app/app.config.ts')
   const config = fs.readFileSync(file, 'utf8')
   const router = 'provideRouter(routes)'
@@ -89,8 +90,11 @@ function restoreScrollPositions(app) {
   }
   fs.writeFileSync(
     file,
-    "import { withInMemoryScrolling } from '@angular/router'\n" +
-      config.replace(router, "provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }))")
+    "import { withComponentInputBinding, withInMemoryScrolling } from '@angular/router'\n" +
+      config.replace(
+        router,
+        "provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }), withComponentInputBinding())"
+      )
   )
 }
 
@@ -103,7 +107,7 @@ async function createHarnessApp(dir, name, library) {
     fs.copyFileSync(path.join(here, 'harness', file), path.join(app, 'src/app', file))
   }
   fs.cpSync(path.join(here, 'fixtures/gallery'), path.join(app, 'public/assets/img/gallery'), { recursive: true })
-  restoreScrollPositions(app)
+  configureRouter(app)
 
   const { code, output } = await build(app)
   if (code !== 0) {
@@ -137,6 +141,7 @@ import { GalleryComponent } from 'angular2-image-gallery'
 })
 export class App {
   named = location.search === '?named'
+  yourImageIndex?: number
   yourNotificationFunction(event: boolean) {}
 }
 `
