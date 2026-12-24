@@ -83,10 +83,10 @@ function addProviders(app) {
   fs.writeFileSync(file, imports + config.replace('providers: [', `providers: [\n${providers}`))
 }
 
-/** The app the behavior tests run against. It does not install the other peer dependencies, npm has to do that. */
+/** The app the behavior tests run against. It does not install the peer dependencies, npm has to do that. */
 async function createHarnessApp(dir, name, library) {
   const app = path.join(dir, name)
-  await must('npm', ['install', '--no-audit', '--no-fund', library, 'hammerjs'], app)
+  await must('npm', ['install', '--no-audit', '--no-fund', library], app)
 
   fs.copyFileSync(path.join(here, 'harness/app.ts'), path.join(app, 'src/app/app.ts'))
   fs.cpSync(path.join(here, 'fixtures/gallery'), path.join(app, 'public/assets/img/gallery'), { recursive: true })

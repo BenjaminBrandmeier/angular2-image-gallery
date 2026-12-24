@@ -109,6 +109,7 @@ export class ViewerComponent {
   math: Math
   private qualitySelectorShown: boolean = false
   private qualitySelected: string = 'auto'
+  private swipeStart: PointerEvent
   private changeDetectorRef = inject(ChangeDetectorRef)
 
   constructor(private imageService: ImageService, private sanitizer: DomSanitizer) {
@@ -139,8 +140,45 @@ export class ViewerComponent {
     return this.currentIdx < this.images.length - 1
   }
 
-  pan(swipe: any): void {
-    this.transform = swipe.deltaX
+  // Provisional replacement for HammerJS: the image follows the pointer, a quick horizontal movement navigates.
+
+  onPointerDown(event: PointerEvent): void {
+    if (event.isPrimary && event.button === 0) {
+      this.swipeStart = event
+      // keeps the events coming while the mouse is above the arrows or outside of the window
+      ;(event.currentTarget as Element).setPointerCapture(event.pointerId)
+    }
+  }
+
+  onPointerMove(event: PointerEvent): void {
+    if (event.pointerId === this.swipeStart?.pointerId) {
+      this.transform = event.clientX - this.swipeStart.clientX
+    }
+  }
+
+  onPointerUp(event: PointerEvent): void {
+    const start = this.swipeStart
+    if (event.pointerId !== start?.pointerId) {
+      return
+    }
+    this.swipeStart = undefined
+
+    const deltaX = event.clientX - start.clientX
+    const deltaY = event.clientY - start.clientY
+    const index = this.currentIdx
+    // distance and velocity (px/ms) HammerJS required for a swipe
+    if (Math.abs(deltaX) > 10 && Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) / (event.timeStamp - start.timeStamp) > 0.3) {
+      this.navigate(deltaX < 0 ? 1 : -1, true)
+    }
+    if (this.currentIdx === index) {
+      this.transform = 0
+    }
+  }
+
+  /** the browser took over, e.g. to scroll or to zoom */
+  onPointerCancel(): void {
+    this.swipeStart = undefined
+    this.transform = 0
   }
 
   onResize(): void {

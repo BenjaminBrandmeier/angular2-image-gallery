@@ -18,6 +18,11 @@
     bottom: 0px
     left: 0px
     right: 0px
+    /* horizontal movements are swipes, vertical scrolling and pinch zoom stay with the browser */
+    touch-action: pan-y pinch-zoom
+    -webkit-user-select: none
+    user-select: none
+    -webkit-tap-highlight-color: transparent
 
 
 .imageContainer .image,

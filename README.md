@@ -30,7 +30,7 @@ Follow the instructions: [http://www.graphicsmagick.org/README.html#installation
 #### 2. Install dependencies
 
 ```bash
-npm install angular2-image-gallery hammerjs @angular/animations@21 --save
+npm install angular2-image-gallery @angular/animations@21 --save
 ```
 
 If npm fails with `ERESOLVE`, your app uses an older Angular 21 release. Install `@angular/animations` in exactly the version of your `@angular/core` first, then run the command again without it:
@@ -39,23 +39,20 @@ If npm fails with `ERESOLVE`, your app uses an older Angular 21 release. Install
 npm install @angular/animations@<version of your @angular/core> --save
 ```
 
-#### 3. Add providers and import the module
+#### 3. Add the provider and import the module
 
-Add the providers to your `app.config.ts`. The viewer needs `provideAnimations()` to show images and `HammerModule` to react to swipes.
+Add `provideAnimations()` to the providers in your `app.config.ts`. The viewer needs it to show images.
 
 ```typescript
-import { importProvidersFrom } from '@angular/core'
-import { HammerModule } from '@angular/platform-browser'
 import { provideAnimations } from '@angular/platform-browser/animations'
 
 providers: [
   ...,
   provideAnimations(),
-  importProvidersFrom(HammerModule),
 ],
 ```
 
-Import the gallery in your component. Don't add `HammerModule` here, it has no effect in the imports of a standalone component.
+Import the gallery in your component.
 
 ```typescript
 import { Angular2ImageGalleryModule } from 'angular2-image-gallery'
@@ -66,7 +63,7 @@ imports: [
 ],
 ```
 
-If your app is based on NgModules, add `Angular2ImageGalleryModule`, `HammerModule` and `BrowserAnimationsModule` to the imports of your `AppModule` instead.
+If your app is based on NgModules, add `Angular2ImageGalleryModule` and `BrowserAnimationsModule` to the imports of your `AppModule` instead.
 
 #### 4. Run convert script
 

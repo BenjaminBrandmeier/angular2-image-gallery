@@ -26,9 +26,10 @@
   <div
     class="imageContainer"
     (click)="showNavigationArrows()"
-    (swipeleft)="navigate(1, $event)"
-    (swiperight)="navigate(-1, $event)"
-    (pan)="pan($event)">
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerCancel()">
     <div
       *ngFor="let img of images; let j = index"
       class="image"
