@@ -32,6 +32,14 @@ export const imagesIn = (paths: string[]) =>
 
 export const open = (page: Page, scenario: string) => page.goto(`/?scenario=${scenario}`)
 
+/** errors in the console of the page from now on, also the ones the browser itself reports there */
+export function recordErrors(page: Page): string[] {
+  const errors: string[] = []
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text().split('\n')[0]))
+  page.on('pageerror', (error) => errors.push(error.message.split('\n')[0]))
+  return errors
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // What the user sees. Only these helpers know how the gallery and the viewer are built.
 // ---------------------------------------------------------------------------------------------------------------
@@ -173,6 +181,160 @@ async function touch(page: Page, direction: 'left' | 'right' | 'up' | 'down', st
   }
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp })
   await session.detach()
+}
+
+type Finger = { x: number; y: number }
+
+/**
+ * Fingers on the touch screen. Every frame lists the fingers that are down, always in the same order, the last frame
+ * lifts them or, with `cancel`, has the browser take them away.
+ *
+ * In Chromium this is real touch input, which also scrolls. The other browsers have no way to send that, there the
+ * page gets events made by script that carry the fingers as touch events do: they reach the gestures of the viewer,
+ * but the browser does not scroll.
+ */
+async function touchScreen(page: Page, frames: Finger[][], { pause = 12, hold = 0, cancel = false } = {}) {
+  if (page.context().browser()?.browserType().name() !== 'chromium') {
+    await page.evaluate(scriptedTouches, { frames, pause, hold, cancel })
+    return
+  }
+  const session = await page.context().newCDPSession(page)
+  let timestamp = Date.now() / 1000
+  let down = 0
+  for (const [i, fingers] of frames.entries()) {
+    const type = fingers.length > down ? 'touchStart' : fingers.length < down ? 'touchEnd' : 'touchMove'
+    const touchPoints = fingers.map((finger, id) => ({ ...finger, id }))
+    await session.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp })
+    down = fingers.length
+    const last = i === frames.length - 1
+    await page.waitForTimeout(last ? hold : pause)
+    timestamp += (last ? hold : pause) / 1000
+  }
+  await session.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [], timestamp })
+  await session.detach()
+}
+
+/** runs in the page */
+async function scriptedTouches({ frames, pause, hold, cancel }: { frames: Finger[][]; pause: number; hold: number; cancel: boolean }) {
+  type ScriptedTouch = { identifier: number; target: Element; clientX: number; clientY: number }
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+  const targets: Element[] = []
+  let down: ScriptedTouch[] = []
+  // not a TouchEvent: WebKit does not let a script make one
+  const send = (type: string, target: Element, touches: ScriptedTouch[], changedTouches: ScriptedTouch[]) => {
+    const event = new Event(type, { bubbles: true, cancelable: true })
+    Object.defineProperties(event, {
+      touches: { value: touches },
+      targetTouches: { value: touches },
+      changedTouches: { value: changedTouches },
+    })
+    target.dispatchEvent(event)
+  }
+  for (const [i, fingers] of [...frames, []].entries()) {
+    const touches = fingers.map(({ x, y }, identifier) => {
+      // a finger belongs to the element it came down on
+      targets[identifier] ??= document.elementFromPoint(x, y)!
+      return { identifier, target: targets[identifier], clientX: x, clientY: y }
+    })
+    if (touches.length > down.length) {
+      touches.slice(down.length).forEach((touch) => send('touchstart', touch.target, touches, [touch]))
+    } else if (touches.length < down.length) {
+      const lifted = down.slice(touches.length)
+      lifted.forEach((touch) => send(cancel && !touches.length ? 'touchcancel' : 'touchend', touch.target, touches, [touch]))
+      targets.length = touches.length
+    } else if (touches.length) {
+      send('touchmove', targets[0], touches, touches)
+    }
+    down = touches
+    await wait(i === frames.length - 1 ? hold : pause)
+  }
+}
+
+/** two fingers left and right of the middle of the screen, `from` px apart, that move until they are `to` px apart */
+export function pinch(page: Page, from: number, to: number, { cancel = false } = {}) {
+  const fingers = (distance: number) => [
+    { x: 640 - distance / 2, y: 360 },
+    { x: 640 + distance / 2, y: 360 },
+  ]
+  const frames = [fingers(from).slice(0, 1), fingers(from)]
+  for (let i = 1; i <= 10; i++) {
+    frames.push(fingers(from + ((to - from) * i) / 10))
+  }
+  return touchScreen(page, frames, { hold: 30, cancel })
+}
+
+/** a finger that goes down at `from`, moves to `to` and rests there for `hold` ms before it is lifted */
+export function touchDrag(page: Page, from: Finger, to: Finger, { hold = 0, cancel = false } = {}) {
+  const frames = [[from]]
+  for (let i = 1; i <= 8; i++) {
+    frames.push([{ x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 }])
+  }
+  return touchScreen(page, frames, { hold, cancel })
+}
+
+export async function doubleTap(page: Page, at: Finger) {
+  await touchScreen(page, [[at]], { hold: 30 })
+  await page.waitForTimeout(80)
+  await touchScreen(page, [[at]], { hold: 30 })
+}
+
+/**
+ * The image the viewer shows: how many times as large as it fits (1 is not zoomed), where its center is on the
+ * screen and how large it is there.
+ */
+export const imageInTheMiddle = (page: Page) =>
+  page.evaluate(() => {
+    const img = document.querySelector<HTMLImageElement>('dialog .slide:not([aria-hidden]) img')!
+    const { left, top, width, height } = img.getBoundingClientRect()
+    return { zoom: Math.round((width / img.offsetWidth) * 100) / 100, x: left + width / 2, y: top + height / 2, width, height }
+  })
+
+/** resolves when the image in the viewer has not moved for a few frames, also not by its own momentum */
+export const imageAtRest = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let last = ''
+        let still = 0
+        const frame = () => {
+          const img = document.querySelector('dialog .slide:not([aria-hidden]) img')
+          const { left, top, width } = img?.getBoundingClientRect() ?? { left: 0, top: 0, width: 0 }
+          const now = [left, top, width].join()
+          still = now === last ? still + 1 : 0
+          last = now
+          if (still >= 10) {
+            resolve()
+          } else {
+            requestAnimationFrame(frame)
+          }
+        }
+        frame()
+      })
+  )
+
+/**
+ * Moves the mouse with its button down from one point to another and holds it there for a moment. With `cancel` the
+ * browser takes the mouse away before the button is released (`pointercancel`), as it does when the system steps in.
+ */
+export async function mouseDrag(page: Page, from: Finger, to: Finger, { cancel = false } = {}) {
+  type Pointers = { mousePointer?: number }
+  await page.evaluate(() =>
+    addEventListener('pointerdown', (event) => ((window as Pointers).mousePointer = event.pointerId), { capture: true, once: true })
+  )
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  for (let i = 1; i <= 8; i++) {
+    await page.mouse.move(from.x + ((to.x - from.x) * i) / 8, from.y + ((to.y - from.y) * i) / 8)
+    await page.waitForTimeout(12)
+  }
+  await page.waitForTimeout(250)
+  if (cancel) {
+    await page.evaluate(({ x, y }) => {
+      const event = new PointerEvent('pointercancel', { pointerId: (window as Pointers).mousePointer, pointerType: 'mouse', bubbles: true })
+      document.elementFromPoint(x, y)!.dispatchEvent(event)
+    }, to)
+  }
+  await page.mouse.up()
 }
 
 /** moves the mouse with its button down, starting in the middle of the screen, by `distance` px to the right */
