@@ -35,11 +35,10 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of them except the dev serv
 ### Two-project structure
 
 - **`projects/angular2-image-gallery/`** - The reusable library (built with `@angular/build:library`, the entry point is the `exports` field of its `package.json`)
-  - `gallery/` - Grid layout component with responsive row-based image arrangement
-  - `viewer/` - Full-screen image viewer with keyboard/touch navigation and quality selection
-  - `services/image.service.ts` - RxJS Subject-based state management (image list, selected index, viewer visibility)
-  - `data/image-metadata.ts` - TypeScript type for image metadata
-  - Public API exported via `public_api.ts`
+  - `gallery/` - Grid component with responsive row-based image arrangement. `layout.ts` is the arrangement as a pure function, `element-width.ts` watches the width of the container with a `ResizeObserver`, the component adds loading, paging and the state of its viewer
+  - `viewer/` - Full-screen image viewer with keyboard/touch navigation and quality selection, connected to its gallery through the input `[gallery]`
+  - `data/image-metadata.ts` - TypeScript type for image metadata and helpers for its resolutions
+  - Public API exported by name via `public_api.ts`
 
 - **`src/app/`** - Demo application consuming the library
   - `demo.component.ts` - Showcases gallery with interactive sliders for configuration
@@ -51,11 +50,16 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of them except the dev serv
 ### Key patterns
 
 - tsconfig `paths` alias `angular2-image-gallery` to `dist/angular2-image-gallery` so the demo app imports from the built library output
-- Components use `standalone: false` with `Angular2ImageGalleryModule` and `ChangeDetectionStrategy.Eager`
-- `strict` and `strictTemplates` are switched off in `tsconfig.json` for now
+- Components are standalone, `Angular2ImageGalleryModule` only re-exports them and is deprecated
+- The gallery is built on signals (`input()`, `computed()`) with the default change detection `OnPush`, has no `any` and passes `strict`. The viewer still uses `ChangeDetectionStrategy.Eager`, `*ngIf`/`*ngFor` and untyped access, which is why `strict`, `strictTemplates` and some lint rules are switched off in `tsconfig.json` and `eslint.config.js` for now
+- State lives in the gallery, there is no shared service: several galleries on one page are independent
+- The gallery does not change the metadata it gets. The viewer works on copies
+- `gallery/layout.characterization.json` records the layout of 22.0.0-next.0 and must never be edited or regenerated. If `layout.characterization.spec.ts` fails, the layout changed for users
 - Swipe in the viewer is built on pointer events, without a gesture library
 - Observable streams use `$` suffix convention
 
 ## Code Style
 
 Prettier enforced: 2-space indent, single quotes, no semicolons, 140 char line width, trailing commas (es5), `bracketSameLine: true`.
+
+Prettier 2 does not know the control flow of Angular templates (`@if`, `@for`). Templates that use it are listed in `.prettierignore` and formatted by hand.
