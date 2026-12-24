@@ -10,6 +10,7 @@ export default tseslint.config(
     rules: {
       '@angular-eslint/prefer-standalone': 'off',
       '@angular-eslint/prefer-inject': 'off',
+      '@angular-eslint/prefer-on-push-component-change-detection': 'off',
       '@angular-eslint/no-empty-lifecycle-method': 'warn',
       '@angular-eslint/no-input-rename': 'off',
       '@typescript-eslint/no-explicit-any': 'off',

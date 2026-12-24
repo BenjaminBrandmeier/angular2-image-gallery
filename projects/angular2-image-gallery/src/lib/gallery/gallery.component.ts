@@ -13,6 +13,7 @@ import {
   SimpleChanges,
   ViewChild,
   ViewChildren,
+  ChangeDetectionStrategy,
 } from '@angular/core'
 import { ImageService } from '../services/image.service'
 import { Subscription } from 'rxjs/internal/Subscription'
@@ -23,6 +24,7 @@ import { ImageMetadata } from '../data/image-metadata'
   standalone: false,
   selector: 'gallery',
   templateUrl: './gallery.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./gallery.component.sass'],
 })
 export class GalleryComponent implements OnInit, OnDestroy, OnChanges {

@@ -1,9 +1,10 @@
-import { Component, OnInit } from '@angular/core'
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core'
 
 @Component({
   standalone: false,
   selector: 'app-demo',
   templateUrl: './demo.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./demo.component.css'],
 })
 export class DemoComponent implements OnInit {

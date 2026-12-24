@@ -1,7 +1,6 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "baseUrl": "./",
     "outDir": "./dist/out-tsc",
     "sourceMap": true,
     "esModuleInterop": true,
@@ -11,18 +10,22 @@
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "target": "ES2022",
+    "strict": false,
     "lib": [
       "es2017",
       "dom"
     ],
     "paths": {
       "angular2-image-gallery": [
-        "dist/angular2-image-gallery"
+        "./dist/angular2-image-gallery"
       ],
       "angular2-image-gallery/*": [
-        "dist/angular2-image-gallery/*"
+        "./dist/angular2-image-gallery/*"
       ]
     },
     "useDefineForClassFields": false
+  },
+  "angularCompilerOptions": {
+    "strictTemplates": false
   }
 }

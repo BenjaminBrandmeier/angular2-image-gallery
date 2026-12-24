@@ -1,5 +1,5 @@
 import { ImageService } from '../services/image.service'
-import { ChangeDetectorRef, Component, inject } from '@angular/core'
+import { ChangeDetectorRef, Component, inject, ChangeDetectionStrategy } from '@angular/core'
 import { animate, state, style, transition, trigger } from '@angular/animations'
 import { DomSanitizer } from '@angular/platform-browser'
 import { ImageMetadata } from '../data/image-metadata'
@@ -12,6 +12,7 @@ import { ImageMetadata } from '../data/image-metadata'
   host: {
     '(document:keydown)': 'onKeydown($event)',
   },
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [
     trigger('imageTransition', [
       state(
