@@ -27,6 +27,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of them except the dev serv
 
 - Options go after `--`: `--angular=<version>` (default 22), `--library=angular2-image-gallery@<version>` to test a version from the npm registry instead of the working copy, `--dir=<path>` to rerun the tests against the apps of an earlier run, everything else is passed to Playwright (e.g. `--grep swipe`). `--dir` skips the build, so leave it out after changing the library or `harness/app.ts`.
 - Tests check what a user sees. Knowledge about the markup belongs into `tests/helpers.ts` only.
+- `appDoes()` lets the app of the harness act in its own code (set `viewerIndex`, replace its images), `appShows()` reads what it shows of its state. To the browser the scripts of Playwright are a user who is active: tests about a page nobody has touched yet fix `navigator.userActivation`.
 - `swipe` and `flick` are real touch input, which makes the browser scroll, and exist in Chromium only. `pinch`, `touchDrag` and `doubleTap` are real touch input in Chromium and events made by script in other browsers: those reach the gestures of the viewer, but say nothing about what the browser does with fingers.
 - The apps have the Angular Router with `scrollPositionRestoration: 'enabled'`, the scenario `router` has two routes (`harness/app.routes.ts`).
 - The tests run in Chromium. `swipe()` sends touch input through the DevTools protocol and does not work in other browsers.
@@ -55,6 +56,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of them except the dev serv
 - tsconfig `paths` alias `angular2-image-gallery` to `dist/angular2-image-gallery` so the demo app imports from the built library output
 - Components are standalone, `Angular2ImageGalleryModule` only re-exports them and is deprecated
 - Gallery and viewer are built on signals (`input()`, `computed()`) with the default change detection `OnPush`. The library has no `any` and passes `strict` and `strictTemplates`
+- `viewerIndex` of the gallery is a `model()` that apps bind both ways, and they can set it to anything at any time. `shownIndex()` in `gallery/viewer-index.ts` turns it into the image the viewer shows or into "closed", and everything goes by that one value (`shownImage` of the gallery): the viewer, `viewerChange` (emitted by a root effect, once per change) and the history. The gallery writes the model only when the user does something
+- The viewer closes its dialog itself and cleans up right away. The `close` event of the dialog comes a task later and is only there for a dialog that was closed past the component: it must not close a viewer that was opened again in between
+- The entry of an open viewer in the history is added right away if the user opened it (`navigator.userActivation`), otherwise with the first thing the user does in the viewer
 - State lives in the gallery, there is no shared service: several galleries on one page are independent. Members of the gallery that only the viewer needs are marked `@internal` and stay out of the published typings (`stripInternal`)
 - Gallery and viewer do not change the metadata they get
 - The viewer has the images of the one it shows and its two neighbours in the DOM, every other slide is empty

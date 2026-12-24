@@ -93,6 +93,7 @@ With all parameters:
     [flexImageSize]="7"
     [galleryName]="'yourGalleryName'"
     [maxRowsPerPage]="100"
+    [(viewerIndex)]="yourImageIndex"
     (viewerChange)="yourNotificationFunction($event)"
     [includeViewer]="true"
     [lazyLoadGalleryImages]="true"
@@ -105,6 +106,7 @@ All parameters are optional.
 * **[flexImageSize]** used to define the size of the images with the gallery (not the viewer).
 * **[galleryName]** used when having multiple galleries.
 * **[maxRowsPerPage]** maximum rows per gallery, this will add navigation arrows once the threshold is reached.
+* **[(viewerIndex)]** index of the image the viewer shows, `undefined` while the viewer is closed. Set it to open, move or close the viewer. See [Opening the viewer from your code](#opening-the-viewer-from-your-code).
 * **[viewerChange]** event fires once the viewer component gets opened or closed.
 * **[includeViewer]** provides an option to manually place the viewer outside the default DOM structure. Defaults to true. See [Placing the viewer yourself](#placing-the-viewer-yourself).
 * **[lazyLoadGalleryImages]** allows to disable lazy loading of gallery images. All images will be loaded at once when set to false. Defaults to true.
@@ -122,6 +124,48 @@ Switch off the viewer of the gallery, import `ViewerComponent` next to `GalleryC
 <gallery #gallery [includeViewer]="false"></gallery>
 <viewer [gallery]="gallery"></viewer>
 ```
+
+### Opening the viewer from your code
+
+`viewerIndex` is the index of the image the viewer shows, starting with 0, and `undefined` while the viewer is closed. Bind it both ways to follow the viewer and to control it:
+
+```html
+<gallery [(viewerIndex)]="image"></gallery>
+```
+
+```typescript
+image = signal<number | undefined>(undefined)
+
+this.image.set(4) // opens the viewer on the fifth image, or moves it there
+this.image.set(undefined) // closes it
+```
+
+A value that is there from the start opens the viewer as soon as the images are loaded. The gallery sets the value when the user opens the viewer, moves on to another image or closes it. `closeViewer()` of the gallery closes the viewer as before.
+
+A number beyond the list shows the nearest image. Anything that is not a number leaves the viewer closed, and so does a gallery without images, whatever the value is.
+
+The index is a position in the list and not the identity of an image: when the list changes, the same index shows another image.
+
+A viewer that your code opens while the page loads has no entry in the browser history yet, Back leaves the page. With the first thing the user does in the viewer it gets its entry, and Back closes it.
+
+#### Links that lead straight into the viewer
+
+Let the router bind a query parameter to an input of your component, and start `viewerIndex` with it. With this, `/your-route?image=4` opens the viewer on the fifth image:
+
+```typescript
+// app.config.ts
+provideRouter(routes, withComponentInputBinding())
+
+// the component of the route
+readonly image = input(undefined, { transform: (value: string | undefined) => (value === undefined ? undefined : Number(value)) })
+protected readonly shown = linkedSignal(() => this.image())
+```
+
+```html
+<gallery [(viewerIndex)]="shown"></gallery>
+```
+
+`shown()` is the image the viewer is on, which is what a link to share needs. Do not navigate with the router whenever it changes to keep the URL up to date: as long as the viewer is open it has an entry of its own in the browser history, and a navigation that replaces the URL replaces that entry.
 
 ### Passing the images to the gallery
 

@@ -19,6 +19,7 @@ angular2-image-gallery
 <br /><br />
 
 <gallery
+  [(viewerIndex)]="viewerIndex"
   (viewerChange)="onViewerVisibilityChanged($event)"
   [flexBorderSize]="flexBorderSize"
   [flexImageSize]="flexImageSize"
