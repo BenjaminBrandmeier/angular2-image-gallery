@@ -65,6 +65,6 @@ The currently expected JSON format looks like this:
 
 This is an example for one image. You define the ordering of your images. The dimensions (preview_xxs, preview_xs, preview_s, etc.) are mandatory.
 
-An image may have an `"alt"` text next to its `"name"`. It describes the image for those who cannot see it.
+`"name"` and `"dominantColor"` are optional. An image may also have an `"alt"` text, which describes the image for those who cannot see it.
 
 The convert script served with this project creates this exact data structure plus additional metadata which will be consumed by the gallery in upcoming versions.

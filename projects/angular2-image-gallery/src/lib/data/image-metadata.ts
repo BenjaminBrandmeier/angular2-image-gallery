@@ -1,7 +1,7 @@
-/** An image of the gallery, as the convert script describes it in `data.json`. */
+/** An image of the gallery, as the convert script describes it in `data.json`. Only `resolutions` is needed. */
 export type ImageMetadata = {
-  name: string
-  date: string
+  name?: string
+  date?: string
   dominantColor?: string
   /** describes the image to those who cannot see it, instead of "Image 3 of 42" */
   alt?: string

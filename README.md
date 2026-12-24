@@ -151,10 +151,6 @@ import { GalleryComponent, ImageMetadata } from 'angular2-image-gallery'
 
 images: ImageMetadata[] = [
   {
-    name: 'image001.jpg',
-    date: '2015:07:02 19:52:01',
-    alt: 'A fox cub in the grass',
-    dominantColor: '#7e8659',
     resolutions: {
       preview_xxs: { path: 'https://example.com/preview_xxs/image001.jpg', width: 500, height: 375 },
       preview_xs: { path: 'https://example.com/preview_xs/image001.jpg', width: 1024, height: 768 },
@@ -165,7 +161,7 @@ images: ImageMetadata[] = [
 ]
 ```
 
-The format is the one of the metadata file, see [here](https://github.com/BenjaminBrandmeier/angular2-image-gallery/blob/master/docs/ownJSON.md). `alt` and `dominantColor` are optional.
+An image only needs its `resolutions`, they are the ones of the metadata file, see [here](https://github.com/BenjaminBrandmeier/angular2-image-gallery/blob/master/docs/ownJSON.md). `alt`, `dominantColor`, `name` and `date` are optional.
 
 Images that arrive later can be passed with the `async` pipe. As long as the value is `null`, the gallery stays empty and loads nothing:
 

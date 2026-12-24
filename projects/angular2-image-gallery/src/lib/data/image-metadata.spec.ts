@@ -1,8 +1,6 @@
 import { ImageMetadata, resolutionsBySize, srcset } from './image-metadata'
 
 const image: ImageMetadata = {
-  name: 'my photo.jpg',
-  date: '',
   resolutions: {
     raw: { path: 'gallery/raw/my photo.jpg', width: 800, height: 600 },
     preview_xs: { path: 'gallery/preview_xs/my photo.jpg', width: 1024, height: 768 },

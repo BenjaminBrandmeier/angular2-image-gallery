@@ -16,8 +16,8 @@ const heights: Record<string, number> = {
 }
 
 /**
- * Metadata of a fixture image like in data.json, but only with the given resolutions. It is frozen: whoever tries to
- * change it gets an error.
+ * Metadata of a fixture image with the given resolutions and nothing else that data.json has. It is frozen: whoever
+ * tries to change it gets an error.
  */
 function metadata(number: number, ratio: number, resolutions = Object.keys(heights), alt?: string): ImageMetadata {
   const name = `image${String(number).padStart(2, '0')}.png`
@@ -28,8 +28,6 @@ function metadata(number: number, ratio: number, resolutions = Object.keys(heigh
       height: heights[resolution],
     })
   return Object.freeze({
-    name,
-    date: '',
     alt,
     resolutions: Object.freeze(Object.fromEntries(resolutions.map((resolution) => [resolution, size(resolution)]))),
   })
