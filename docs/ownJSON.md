@@ -10,6 +10,8 @@ Define the input parameter `[metadataUri]` to point to the remote endpoint where
 <gallery [metadataUri]="'http://oidamo.de/angular2-image-gallery/assets/img/gallery/data.json'"></gallery>
 ```
 
+If your app has the metadata already, pass it with `[images]` instead. The gallery then does not load anything, see the [README](https://github.com/BenjaminBrandmeier/angular2-image-gallery#passing-the-images-to-the-gallery).
+
 ## 2. Expected JSON format
 
 The currently expected JSON format looks like this:
@@ -62,5 +64,7 @@ The currently expected JSON format looks like this:
 ```
 
 This is an example for one image. You define the ordering of your images. The dimensions (preview_xxs, preview_xs, preview_s, etc.) are mandatory.
+
+An image may have an `"alt"` text next to its `"name"`. It describes the image for those who cannot see it.
 
 The convert script served with this project creates this exact data structure plus additional metadata which will be consumed by the gallery in upcoming versions.

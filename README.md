@@ -42,7 +42,7 @@ If npm fails with `ERESOLVE`, your app uses an older Angular 22 release. Install
 npm install @angular/animations@<version of your @angular/core> --save
 ```
 
-#### 3. Add the provider and import the module
+#### 3. Add the provider and import the gallery
 
 Add `provideAnimations()` to the providers in your `app.config.ts`. The viewer needs it to show images.
 
@@ -58,15 +58,17 @@ providers: [
 Import the gallery in your component.
 
 ```typescript
-import { Angular2ImageGalleryModule } from 'angular2-image-gallery'
+import { GalleryComponent } from 'angular2-image-gallery'
 
 imports: [
   ...,
-  Angular2ImageGalleryModule,
+  GalleryComponent,
 ],
 ```
 
-If your app is based on NgModules, add `Angular2ImageGalleryModule` and `BrowserAnimationsModule` to the imports of your `AppModule` instead.
+If your app is based on NgModules, add `GalleryComponent` and `BrowserAnimationsModule` to the imports of your `AppModule` instead.
+
+`Angular2ImageGalleryModule` still works, but it is deprecated.
 
 #### 4. Run convert script
 
@@ -121,10 +123,50 @@ All parameters are optional.
 * **[galleryName]** used when having multiple galleries.
 * **[maxRowsPerPage]** maximum rows per gallery, this will add navigation arrows once the threshold is reached.
 * **[viewerChange]** event fires once the viewer component gets opened or closed.
-* **[includeViewer]** provides an option to manually place the viewer outside the default DOM structure. Defaults to true.
+* **[includeViewer]** provides an option to manually place the viewer outside the default DOM structure. Defaults to true. See [Placing the viewer yourself](#placing-the-viewer-yourself).
 * **[lazyLoadGalleryImages]** allows to disable lazy loading of gallery images. All images will be loaded at once when set to false. Defaults to true.
 
+The images in the gallery are buttons. Screen readers announce them as "Image 3 of 42", or with the `alt` text of the image if its metadata has one.
+
 ## Different use cases
+### Placing the viewer yourself
+
+Switch off the viewer of the gallery, import `ViewerComponent` next to `GalleryComponent` and tell the viewer which gallery it belongs to:
+
+```html
+<gallery #gallery [includeViewer]="false"></gallery>
+<viewer [gallery]="gallery"></viewer>
+```
+
+### Passing the images to the gallery
+
+With `[images]` the gallery shows the images you pass and does not load a metadata file. Pass an empty array until your images are there, without a value the gallery loads its metadata file.
+
+```html
+<gallery [images]="images"></gallery>
+```
+
+```typescript
+import { GalleryComponent, ImageMetadata } from 'angular2-image-gallery'
+
+images: ImageMetadata[] = [
+  {
+    name: 'image001.jpg',
+    date: '2015:07:02 19:52:01',
+    alt: 'A fox cub in the grass',
+    dominantColor: '#7e8659',
+    resolutions: {
+      preview_xxs: { path: 'https://example.com/preview_xxs/image001.jpg', width: 500, height: 375 },
+      preview_xs: { path: 'https://example.com/preview_xs/image001.jpg', width: 1024, height: 768 },
+      ...
+    },
+  },
+  ...
+]
+```
+
+The format is the one of the metadata file, see [here](https://github.com/BenjaminBrandmeier/angular2-image-gallery/blob/master/docs/ownJSON.md). `alt` and `dominantColor` are optional.
+
 ### Fetching images from an external data source
 
 Fetching your images from an external data source: [CLICK HERE](https://github.com/BenjaminBrandmeier/angular2-image-gallery/blob/master/docs/externalDataSource.md)
