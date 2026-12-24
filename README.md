@@ -141,6 +141,14 @@ If you experience any other issues, please raise an issue on GitHub.
 
 ## Changelog
 
+### 22.0.0-next.0
+
+* Angular 22 support
+* Swipe works without HammerJS, remove `hammerjs` and `HammerModule` from your app
+* Vertical scrolling and pinch zoom are left to the browser while the viewer is open
+* Fix the image staying shifted after dragging it without swiping
+* Widen the peer dependency `gm` to `^1.23.1`. `gm` 1.25 no longer depends on the `cross-spawn` version that `npm audit` reports, existing apps get it with `npm update gm`
+
 ### 21.0.1
 
 * Fix images not showing up until the first scroll and the viewer lagging behind in zoneless apps
