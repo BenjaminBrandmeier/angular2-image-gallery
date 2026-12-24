@@ -30,24 +30,51 @@ Follow the instructions: [http://www.graphicsmagick.org/README.html#installation
 #### 2. Install dependencies
 
 ```bash
-npm install angular2-image-gallery hammerjs --save
+npm install angular2-image-gallery hammerjs @angular/animations@21 --save
 ```
 
-#### 3. Import modules
+If npm fails with `ERESOLVE`, your app uses an older Angular 21 release. Install `@angular/animations` in exactly the version of your `@angular/core` first, then run the command again without it:
 
-```javascript
+```bash
+npm install @angular/animations@<version of your @angular/core> --save
+```
+
+#### 3. Add providers and import the module
+
+Add the providers to your `app.config.ts`. The viewer needs `provideAnimations()` to show images and `HammerModule` to react to swipes.
+
+```typescript
+import { importProvidersFrom } from '@angular/core'
+import { HammerModule } from '@angular/platform-browser'
+import { provideAnimations } from '@angular/platform-browser/animations'
+
+providers: [
+  ...,
+  provideAnimations(),
+  importProvidersFrom(HammerModule),
+],
+```
+
+Import the gallery in your component. Don't add `HammerModule` here, it has no effect in the imports of a standalone component.
+
+```typescript
+import { Angular2ImageGalleryModule } from 'angular2-image-gallery'
+
 imports: [
   ...,
   Angular2ImageGalleryModule,
-  HammerModule
 ],
 ```
+
+If your app is based on NgModules, add `Angular2ImageGalleryModule`, `HammerModule` and `BrowserAnimationsModule` to the imports of your `AppModule` instead.
 
 #### 4. Run convert script
 
 ```bash
-node node_modules/angular2-image-gallery/convert.js <path/to/your/images>
+node node_modules/angular2-image-gallery/convert.js <path/to/your/images> --outputDir public/assets/img/gallery
 ```
+
+New Angular apps only serve files from `public/`. If your app serves `src/assets/` instead (see `assets` in your `angular.json`), leave out `--outputDir`.
 
 Add a flag to define the order of the images inside the gallery
 
@@ -61,9 +88,21 @@ Additional optional parameter to support multiple galleries. Add it if you want 
 
 `--gName=yourGalleryName`
 
+`--outputDir` is used as it is, so it has to include the name of the gallery:
+
+```bash
+node node_modules/angular2-image-gallery/convert.js <path/to/your/images> --gName=yourGalleryName --outputDir public/assets/img/gallery/yourGalleryName
+```
+
 #### 5. Embed gallery in your template
 
-```javascript
+```html
+<gallery></gallery>
+```
+
+With all parameters:
+
+```html
 <gallery
     [flexBorderSize]="3"
     [flexImageSize]="7"
