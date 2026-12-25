@@ -135,7 +135,7 @@ export class GalleryComponent {
             this.metadataUri()
               ? `Provided endpoint '${this.metadataUri()}' did not serve metadata correctly or in the expected format. ` +
                   'See here for more information: ' +
-                  'https://github.com/BenjaminBrandmeier/angular2-image-gallery/blob/master/docs/externalDataSource.md'
+                  'https://github.com/BenjaminBrandmeier/angular2-image-gallery#images-on-another-server'
               : 'Did you run the convert script from angular2-image-gallery for your images first?',
             error
           ),
