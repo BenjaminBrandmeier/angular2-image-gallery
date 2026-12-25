@@ -1,5 +1,51 @@
 # Changelog
 
+## 22.0.0 (not released yet)
+
+Everything that changed since 21.0.1. The pre-releases below list the same changes in the order they were made. [MIGRATION.md](https://github.com/BenjaminBrandmeier/angular2-image-gallery/blob/master/MIGRATION.md) leads from version 21 to this one.
+
+### Gallery and viewer
+
+* Angular 22 support, for zoneless apps and apps with Zone.js, tested with server-side rendering
+* `GalleryComponent` and `ViewerComponent` are standalone, `Angular2ImageGalleryModule` is deprecated
+* New input `[images]` to pass the images directly, exported type `ImageMetadata` (#126)
+* `[(viewerIndex)]` opens the viewer on an image, moves it and closes it, also right from the start (#26)
+* The viewer is a modal dialog: it keeps the focus, returns it to the image shown last, and Escape and the Back button close it (#7)
+* Zoom in the viewer: pinch, double tap, double click, Ctrl and the mouse wheel, or the keys `+`, `-` and `0`. A zoomed image is moved with one finger or the mouse (#75)
+* Swiping is native scrolling and needs no HammerJS, the images can be dragged with the mouse
+* Sharp images on high-density displays (`srcset`) in gallery and viewer, the viewer loads only the image shown and its neighbours
+* Native lazy loading, also in scroll containers. Images that are in sight from the start are loaded right away
+* Thumbnails and arrows are buttons with accessible names, optional `alt` text for every image
+* The gallery follows the width of its container
+* Several galleries on one page work independently
+* The page behind the viewer no longer scrolls
+* Buttons of gallery and viewer are not affected by `button` styles of the app
+* Fix the viewer loading a larger resolution after the image size was changed
+
+### Convert script
+
+* It no longer needs GraphicsMagick: `npx angular2-image-gallery <path/to/your/images>`
+* Images are converted to AVIF, `--format` and `--quality` change that
+* Images are no longer enlarged (#4)
+* Original files are only copied with `--keep-originals`, converted images carry no metadata
+* The script finds the folder the app serves (`public/` or `src/assets/`), skips files it cannot read and lists them, and no longer waits between its steps
+* `alt` texts in `data.json` survive a new conversion
+* Fix `-c` dropping images, fix double slashes with `--remoteBaseUrl`
+
+### Dependencies
+
+* The only peer dependencies left are `@angular/common` and `@angular/core`. `@angular/animations`, `hammerjs`, `gm`, `app-root-path` and `onecolor` are no longer needed, `sharp` comes with the package
+
+### Breaking
+
+* Angular 22 is required
+* A viewer placed outside of the gallery needs `[gallery]`, `ImageService` is removed
+* Custom CSS for the inner elements of gallery and viewer no longer applies
+* The public members of `ViewerComponent` are gone. The inputs of `GalleryComponent` are signals, and its `images` is the new input instead of the list of images, which is `allImages()`
+* The pinch zoom of the browser is off in the viewer, the viewer zooms the image itself
+* The viewer needs a browser that knows the `<dialog>` element. Images that were converted to AVIF need a browser that shows AVIF, there is no fallback
+* The convert script treats unknown options as an error and no longer reads camera raw files, PSD and PDF
+
 ## 22.0.0-next.1
 
 * `GalleryComponent` and `ViewerComponent` are standalone, `Angular2ImageGalleryModule` is deprecated
