@@ -9,7 +9,7 @@
     "test": "ng test",
     "test:consumer": "node consumer-test/run.mjs",
     "lint": "ng lint",
-    "lib": "ng build angular2-image-gallery --configuration production && tsc -p scripts && cp scripts/build/convert.js dist/angular2-image-gallery/ && cp README.md dist/angular2-image-gallery/"
+    "lib": "ng build angular2-image-gallery --configuration production && tsc -p scripts --outDir dist/angular2-image-gallery && cp README.md dist/angular2-image-gallery/"
   },
   "private": true,
   "type": "module",
@@ -23,10 +23,8 @@
     "@angular/platform-browser-dynamic": "^22.0.0",
     "@angular/router": "^22.0.0",
     "angular2-image-gallery": "file:dist/angular2-image-gallery",
-    "app-root-path": "^3.1.0",
-    "gm": "^1.23.1",
-    "onecolor": "~3.0.5",
     "rxjs": "~7.5.6",
+    "sharp": "^0.35.0",
     "tslib": "~2.8.1",
     "zone.js": "~0.15.0"
   },

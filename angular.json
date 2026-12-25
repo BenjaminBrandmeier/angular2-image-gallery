@@ -76,7 +76,8 @@
           "builder": "@angular/build:library",
           "options": {
             "tsConfig": "projects/angular2-image-gallery/tsconfig.lib.json",
-            "outputPath": "dist/angular2-image-gallery"
+            "outputPath": "dist/angular2-image-gallery",
+            "allowedNonPeerDependencies": ["sharp"]
           },
           "configurations": {
             "production": {

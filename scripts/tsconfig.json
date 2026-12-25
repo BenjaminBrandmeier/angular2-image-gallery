@@ -1,24 +1,17 @@
 {
   "compilerOptions": {
-    "target": "es2017",
-    "lib": ["es6"],
+    "target": "es2022",
+    "lib": ["es2022"],
     "module": "esnext",
+    "moduleResolution": "bundler",
     "rootDir": "src",
-    "allowJs": true,
     "outDir": "build",
+    "strict": true,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
-    "strict": false,
-    "noImplicitAny": false,
     "skipLibCheck": true,
-    "moduleResolution": "bundler",
-    "emitDecoratorMetadata": true,
-    "experimentalDecorators": true,
-    "typeRoots": [
-      "../node_modules/@types"
-    ],
-    "types": [
-      "node"
-    ],
-  }
+    "typeRoots": ["../node_modules/@types"],
+    "types": ["node"]
+  },
+  "include": ["src"]
 }

@@ -21,16 +21,16 @@
   },
   "angular-cli": {},
   "bin": {
-    "angular2-image-gallery": "./convert.js"
+    "angular2-image-gallery": "convert.js"
   },
   "private": false,
+  "dependencies": {
+    "sharp": "^0.35.0"
+  },
   "peerDependencies": {
     "@angular/common": "^22.0.0",
     "@angular/core": "^22.0.0",
     "@angular/platform-browser": "^22.0.0",
-    "app-root-path": "~3.1.x",
-    "gm": "^1.23.1",
-    "onecolor": "~3.0.x",
     "rxjs": "^6.5.3 || ^7.4.0"
   },
   "keywords": [
