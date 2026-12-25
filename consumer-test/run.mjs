@@ -156,8 +156,9 @@ async function createReadmeApp(dir, name, library) {
   const converts = [/^npx angular2-image-gallery (?!.*--gName).*$/m, /^npx angular2-image-gallery .*--gName.*$/m].map(
     (pattern) => find(pattern)[0]
   )
-  const [defaultTemplate] = find(/<gallery><\/gallery>/)
-  const [namedTemplate] = find(/<gallery\s[\s\S]*?<\/gallery>/)
+  const [defaultTemplate] = find(/<gallery \/>/)
+  // the example with all parameters
+  const [namedTemplate] = find(/<gallery\s+\[flexBorderSize\][\s\S]*?\/>/)
 
   const app = path.join(dir, name)
   const install = await exec(
