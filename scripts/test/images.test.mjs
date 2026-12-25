@@ -171,6 +171,16 @@ for (const format of ['avif', 'webp', 'jpeg']) {
     }
     // the date stays, as text in data.json: -d sorts by it
     assert.equal(metadataOf(dir, 'phone.jpg').date, taken)
+
+    // Without its color profile the image still has its colors: they were converted to sRGB, which is what a
+    // browser assumes for an image without a profile. The photo is stored in Display P3, where the numbers differ.
+    const stored = await sharp(original).keepIccProfile().raw().toBuffer()
+    assert.ok(Math.abs(stored[0] - 0x50) > 8, `the photo is stored in another color space, red is ${stored[0]}`)
+    const largest = files.find((file) => file.startsWith('preview_s/'))
+    const shown = await pixel(path.join(dir, 'out', largest), 600, 450)
+    for (const [channel, expected] of [0x50, 0x8c, 0x3c].entries()) {
+      assert.ok(Math.abs(shown[channel] - expected) <= 4, `the image is still #508c3c, got ${shown}`)
+    }
   })
 }
 
