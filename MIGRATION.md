@@ -6,8 +6,9 @@ Version 22 is for Angular 22. Gallery and viewer were rewritten for it, and the 
 | --- | --- |
 | Angular 22 has no `HammerModule` any more, the gallery swipes without HammerJS | remove `HammerModule` and `hammerjs` ([step 2](#2-remove-what-the-gallery-no-longer-needs)) |
 | The gallery no longer needs `@angular/animations` | remove `provideAnimations()` and the package if your app does not use them itself ([step 2](#2-remove-what-the-gallery-no-longer-needs)) |
-| A viewer that you placed yourself has to know its gallery | one attribute, only with `[includeViewer]="false"` ([step 3](#3-fix-what-the-compiler-reports)) |
+| A viewer that you placed yourself has to know its gallery | a reference and an attribute, only with `[includeViewer]="false"` ([step 3](#3-fix-what-the-compiler-reports)) |
 | `ImageService` is gone | only if your code used it ([step 3](#3-fix-what-the-compiler-reports)) |
+| `GalleryComponent` and `ViewerComponent` have other members | only if your code reads from them, for example through `@ViewChild`. `gallery.images.length` still compiles and is always 0 ([step 4](#4-check-what-the-compiler-does-not-report)) |
 | The markup of gallery and viewer is new | check your CSS, if it styles their inner elements ([step 4](#4-check-what-the-compiler-does-not-report)) |
 | The convert script writes AVIF files and no longer copies the originals | nothing: the images you have keep working. Converting them again is optional ([step 6](#6-your-images)) |
 
@@ -31,7 +32,7 @@ Neither of the two can go first. Version 21 of the gallery only accepts Angular 
 - `ng update @angular/core@22 @angular/cli@22` on its own stops with `Package "angular2-image-gallery" has an incompatible peer dependency to "@angular/common" (requires "~21.x.x", would install "22.3.4")`.
 - `npm install angular2-image-gallery@next` in an app on Angular 21 stops with `ERESOLVE`: `peer @angular/common@"^22.0.0" from angular2-image-gallery`.
 
-If you would rather update Angular on its own: run `npm uninstall angular2-image-gallery`, commit, update Angular, and install the gallery again afterwards.
+If you would rather update Angular on its own: run `npm uninstall angular2-image-gallery`, commit, update Angular, and install the gallery again afterwards (`npm install angular2-image-gallery@next`).
 
 The update of Angular changes files of your app that have nothing to do with the gallery. For those see the [update guide of Angular](https://angular.dev/update-guide?v=21.0-22.0).
 
@@ -43,7 +44,7 @@ The app does not build at this point. Angular 22 has no `HammerModule` any more:
 TS2305: Module '"@angular/platform-browser"' has no exported member 'HammerModule'.
 ```
 
-In your `app.config.ts`, remove `importProvidersFrom(HammerModule)` and its import. Remove `provideAnimations()` and its import as well, unless your app has animations of its own that need it:
+In your `app.config.ts`, remove `importProvidersFrom(HammerModule)` and its import. Remove `provideAnimations()` and its import as well, unless your app needs it for something else: it does if it imports from `@angular/animations`, has `[@...]` bindings in its templates or uses another library that asks for the provider.
 
 ```diff
 - import { ApplicationConfig, importProvidersFrom } from '@angular/core'
@@ -60,7 +61,7 @@ In your `app.config.ts`, remove `importProvidersFrom(HammerModule)` and its impo
   }
 ```
 
-In an app that is based on NgModules, these are `HammerModule` and `BrowserAnimationsModule` in the `imports` of your `AppModule`.
+In an app that is based on NgModules, these are `HammerModule` and `BrowserAnimationsModule` in the `imports` of your `AppModule`. If your app has an `import 'hammerjs'` somewhere, usually in `main.ts`, remove it too.
 
 Then uninstall the two packages, again unless your app uses them itself:
 
@@ -76,21 +77,6 @@ If the build now stops with `Could not resolve "@angular/animations/browser"`, a
 
 Build the app. What it reports next depends on what your app uses.
 
-### A viewer that you placed yourself
-
-```
-NG8008: Required input 'gallery' from component ViewerComponent must be specified.
-```
-
-A `<viewer>` outside of the gallery has to be told which gallery it belongs to. Galleries no longer share one viewer.
-
-```diff
-- <gallery [includeViewer]="false"></gallery>
-- <viewer></viewer>
-+ <gallery #gallery [includeViewer]="false"></gallery>
-+ <viewer [gallery]="gallery"></viewer>
-```
-
 ### `ImageService`
 
 ```
@@ -102,21 +88,20 @@ The service is gone, the gallery keeps its state itself. The compiler reports mo
 | Version 21 | Version 22 |
 | --- | --- |
 | `imageService.showImageViewerChanged$.subscribe((open) => ...)` | `<gallery (viewerChange)="...($event)">` |
-| `imageService.imageSelectedIndexUpdated$.subscribe((index) => ...)` | `<gallery (viewerIndexChange)="...($event)">`, or `[(viewerIndex)]` with a signal |
 | `imageService.updateSelectedImageIndex(2)` and `imageService.showImageViewer(true)` | set `viewerIndex` to `2` |
 | `imageService.showImageViewer(false)` | set `viewerIndex` to `undefined`, or call `closeViewer()` of the gallery |
+| `imageService.imageSelectedIndexUpdated$.subscribe((index) => ...)` | read the signal that you bound with `[(viewerIndex)]`, see below |
 | `imageService.imagesUpdated$` | `allImages()` of the gallery, a signal |
 | `imageService.updateImages(images)` | `<gallery [images]="images">` |
 
-An example that opens the viewer on the third image, closes it, and follows both:
+All of this is on `<gallery>`, also if the viewer is placed outside of it. An example that opens the viewer on the third image, closes it, and follows both:
 
 ```html
-<gallery [(viewerIndex)]="image" (viewerChange)="viewerOpen.set($event)"></gallery>
+<gallery [(viewerIndex)]="image" (viewerChange)="onViewerChange($event)"></gallery>
 ```
 
 ```typescript
 readonly image = signal<number | undefined>(undefined)
-readonly viewerOpen = signal(false)
 
 open() {
   this.image.set(2)
@@ -125,9 +110,31 @@ open() {
 close() {
   this.image.set(undefined)
 }
+
+onViewerChange(open: boolean) {
+  // image() is the index of the image the viewer was opened on, and undefined after it was closed
+  console.log(open, this.image())
+}
 ```
 
+`imageSelectedIndexUpdated$` told the index of the image the viewer was opened on. The signal has it by the time `(viewerChange)` fires with `true`, as in the example. Other than the observable, the signal also follows the user from image to image, and it is `undefined` while the viewer is closed. `(viewerIndexChange)` is no replacement on its own: it fires for what the user does, not when your code sets `viewerIndex`.
+
 See [Opening the viewer from your code](https://github.com/BenjaminBrandmeier/angular2-image-gallery#opening-the-viewer-from-your-code) in the README.
+
+### A viewer that you placed yourself
+
+```
+NG8008: Required input 'gallery' from component ViewerComponent must be specified.
+```
+
+A `<viewer>` outside of the gallery has to be told which gallery it belongs to. Galleries no longer share one viewer. If the same component also used `ImageService`, the compiler reports this error only after that one is fixed.
+
+```diff
+- <gallery [includeViewer]="false"></gallery>
+- <viewer></viewer>
++ <gallery #gallery [includeViewer]="false"></gallery>
++ <viewer [gallery]="gallery"></viewer>
+```
 
 ## 4. Check what the compiler does not report
 
@@ -136,7 +143,7 @@ See [Opening the viewer from your code](https://github.com/BenjaminBrandmeier/an
 If your code gets hold of the component, with `@ViewChild(GalleryComponent)` or a template reference:
 
 - **`gallery.images` is no longer the list of images.** It is the new input, a signal. `gallery.images.length` still compiles and is always 0. The images are in `gallery.allImages()`.
-- A getter of your component that reads from the gallery, and that worked in version 21, can now cause `NG0100: ExpressionChangedAfterItHasBeenCheckedError` in development. Read the signal in the template instead: `{{ gallery.allImages().length }}`.
+- A getter of your component that reads from the gallery, and that worked in version 21, can now show an outdated value, with `NG0100: ExpressionChangedAfterItHasBeenCheckedError` in the console in development. Read the signal in the template instead: `{{ gallery.allImages().length }}`.
 - The inputs are signals and have the names they have in templates: `gallery.flexImageSize()` instead of `gallery.providedImageSize`, `gallery.flexBorderSize()` instead of `gallery.providedImageMargin`, `gallery.maxRowsPerPage()` instead of `gallery.rowsPerPage`.
 - `viewerChange` is an `OutputEmitterRef` instead of an `EventEmitter`. It has `subscribe()`, but no `pipe()`.
 - Everything else that was public on `GalleryComponent` and `ViewerComponent` without being meant for apps is gone, such as `openImageViewer()`, `navigate()`, `gallery`, `rowIndex`, and on the viewer `showViewer`, `currentIdx`, `closeViewer()`. What is left: the inputs and outputs, `allImages()` and `closeViewer()` on the gallery, the input `gallery` on the viewer.
@@ -145,7 +152,7 @@ If your code gets hold of the component, with `@ViewChild(GalleryComponent)` or 
 
 ### CSS for inner elements
 
-Rules of your app for elements inside of gallery and viewer no longer match, and no error tells you. The markup is new:
+Rules of your app for elements inside of gallery and viewer no longer have the effect they had, and no error tells you. The markup is new:
 
 | Version 21 | Version 22 |
 | --- | --- |
@@ -157,7 +164,15 @@ Rules of your app for elements inside of gallery and viewer no longer match, and
 | `.imageContainer .image`, a `<div>` with a background image | an `<img>` |
 | `.arrow`, `.buttonContainer`, `.action` | `<button class="arrow previous">`, `<button class="arrow next">`, `<button class="close">` |
 
-These selectors worked in the app this guide was tested with: `gallery .thumbnail img` for the thumbnails, `viewer dialog img` for the image in the viewer, and `viewer dialog` for its background, which needs `!important`. The markup is not an API and can change again.
+What worked in the app this guide was tested with:
+
+| To style | Rule |
+| --- | --- |
+| the thumbnails, for example with rounded corners | `gallery .thumbnail` with `!important`, and `gallery .thumbnail img`. The button behind the image has the color of the image as its background, so both need the corners. |
+| the background of the viewer | `viewer dialog` with `!important` |
+| the image in the viewer | `viewer dialog img`. A border makes the image larger than the window. |
+
+`!important` is needed where the library sets a property itself: its buttons reset everything an app says about buttons. The markup is not an API and can change again.
 
 Rules of your app for all `button` elements do not reach the buttons of the gallery.
 
@@ -189,7 +204,7 @@ Rules of your app for all `button` elements do not reach the buttons of the gall
 
 ### Keep them
 
-The images you converted with version 21 work as they are: `data.json`, all seven sizes and the originals in `raw`. There is nothing to do.
+The images you converted with version 21 work as they are: `data.json`, all sizes and the originals in `raw`. There is nothing to do.
 
 ### Or convert them again
 
@@ -198,9 +213,9 @@ It is worth it. The new script writes much smaller files: the 42 photos of the d
 - **The command.** `npx angular2-image-gallery <path/to/your/images>` in the folder of your app. The old call, `node node_modules/angular2-image-gallery/convert.js <path/to/your/images>`, keeps working, also in the scripts of your `package.json`.
 - **The folder.** The script finds the folder your app serves by itself. `--outputDir public/assets/img/gallery`, which the README of version 21 asked for, can go. It does no harm either.
 - **The format.** The files are AVIF, whatever the format of your originals is. **A browser that cannot show AVIF shows no images at all**, there is no fallback: that is Safari before 16.4, all browsers on iOS 15 and older, Chrome before 85, Firefox before 93 and Edge before 121. Convert with `--format webp` if your visitors may use one of them, or with `--format jpeg` to stay with JPEG (the files then always end in `.jpg`). See [Formats and browsers](https://github.com/BenjaminBrandmeier/angular2-image-gallery#formats-and-browsers) in the README.
-- **Your server.** It has to send `.avif` files with the content type `image/avif`. Older configurations of nginx and Apache do not know the ending.
+- **Your server.** It should send `.avif` files with the content type `image/avif`. Older configurations of nginx and Apache do not know the ending.
 - **The originals.** They are no longer copied into `raw`, and the converted images contain no metadata. `--keep-originals` copies them as before, including their metadata.
-- **The sizes.** Images are no longer enlarged. A small image has fewer entries in `resolutions` than seven. Code of yours that reads `data.json` must not expect all of them.
+- **The sizes.** `resolutions` in `data.json` has no `raw` any more, unless you convert with `--keep-originals`. Images are no longer enlarged either, so a small image has fewer than the six other sizes. Code of yours that reads `data.json` must not expect all of them.
 - **The options.** An option the script does not know is an error now. Camera raw files, PSD, PDF, SVG and BMP are no longer read, they are skipped and listed. A file that cannot be converted makes the script end with exit code 1, after it has converted the others. `-c` no longer drops images, `-d` puts images without a date last.
 
 **The old files stay where they are.** The script deletes nothing, so after the first run the old images lie next to the new ones, the copies of your originals in `raw` with their metadata among them. It tells you how many files in which folders are left over. The simplest way to avoid that is to delete the folder of the gallery before you convert:
@@ -210,7 +225,9 @@ rm -r public/assets/img/gallery
 npx angular2-image-gallery <path/to/your/images>
 ```
 
-The folder is `src/assets/img/gallery` if that is where your gallery is. Galleries with a name are folders inside of it and are deleted with it: convert each of them again, with its `--gName`.
+The folder is `src/assets/img/gallery` if that is where your gallery is. Galleries with a name are folders inside of it and are deleted with it: convert each of them again, with `--gName=<name>`.
+
+`data.json` is deleted with the folder. That costs nothing now. Later, when you have added [`alt` texts](https://github.com/BenjaminBrandmeier/angular2-image-gallery#describing-your-images) to it, keep the file: the script takes the texts from it.
 
 ## 7. Check the result
 

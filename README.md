@@ -8,7 +8,7 @@ A responsive image gallery for Angular. It arranges your photos in rows that fil
 
 **[Live demo](https://oidamo.de/blog/gallery-demo)**
 
-- **Gallery:** rows of equal height that fill the width of their container, whatever the formats of your images. Images load lazily, long galleries can have pages.
+- **Gallery:** rows of equal height that fill the width of their container, whatever the formats of your images. Images load lazily, long galleries are split into pages.
 - **Viewer:** a modal dialog. Swipe, drag or use the arrow keys to move on, pinch or double tap to zoom in. Escape and the Back button close it.
 - **The right file for every screen:** every image exists in up to six sizes and the browser picks the one that fits, sharp on high-density displays and small on phones.
 - **Accessible:** images and controls are buttons with names, images can have `alt` texts, the viewer keeps the focus and returns it, animations respect `prefers-reduced-motion`.
@@ -23,23 +23,25 @@ npm install angular2-image-gallery@next
 npx angular2-image-gallery <path/to/your/images>
 ```
 
-The first command installs the package. The second one converts the images of a folder and puts them into the assets of your app. Then add the gallery to a component:
+The first command installs the package. Version 22 is a pre-release until 22.0.0 is out, that is why it says `@next`. The second command converts the images of a folder and writes them to `public/assets/img/gallery` in your app.
+
+Then put `<gallery />` into the template of a component and add `GalleryComponent` to its imports. In a new app that can be the root component, `src/app/app.ts`:
 
 ```typescript
 import { Component } from '@angular/core'
 import { GalleryComponent } from 'angular2-image-gallery'
 
 @Component({
-  selector: 'app-photos',
+  selector: 'app-root',
   imports: [GalleryComponent],
   template: `<gallery />`,
 })
-export class Photos {}
+export class App {}
 ```
 
 That is all. In an app that is based on NgModules, add `GalleryComponent` to the `imports` of your module instead.
 
-Version 22 is a pre-release until 22.0.0 is out, that is why the command says `@next`.
+## Versions
 
 | Your app | Use |
 | --- | --- |
@@ -72,7 +74,7 @@ All inputs are optional.
 | `galleryName` | `string` | | Shows the gallery that was converted with this name (`--gName`), for apps with [several galleries](#several-galleries). |
 | `metadataUri` | `string` | | Loads the list of images from this URL instead of `assets/img/gallery/data.json`. See [Images on another server](#images-on-another-server). |
 | `images` | `ImageMetadata[] \| null` | | The images to show. The gallery then loads no list at all. See [Passing the images to the gallery](#passing-the-images-to-the-gallery). |
-| `includeViewer` | `boolean` | `true` | `false` leaves out the viewer, to [place it yourself](#placing-the-viewer-yourself) or to do without one. |
+| `includeViewer` | `boolean` | `true` | `false` leaves out the viewer, to [place it yourself](#placing-the-viewer-yourself) or to show something of your own: `viewerIndex` and the outputs work without a viewer. |
 | `viewerIndex` | `number \| undefined` | `undefined` | Index of the image the viewer shows, `undefined` while it is closed. Bind it both ways to [open the viewer from your code](#opening-the-viewer-from-your-code). |
 
 | Output | Value | When |
@@ -107,7 +109,7 @@ npx angular2-image-gallery <path/to/your/images> [options]
 
 Run the command in the folder of your app, and again whenever your images change. It needs nothing but the package: no other program has to be installed.
 
-It writes every image in up to six sizes, from 375 to 2880 px high, and a file `data.json` that lists them. They go to `public/assets/img/gallery`, or to `src/assets/img/gallery` if that is the folder your app serves (see `assets` in your `angular.json`). The command tells you where it put them.
+It writes every image in up to six sizes, 375, 768, 1080, 1600, 2160 and 2880 px high, into the folders `preview_xxs` to `preview_xl`, and a file `data.json` that lists them. They go to `public/assets/img/gallery`, or to `src/assets/img/gallery` if that is the folder your app serves (see `assets` in your `angular.json`). The command tells you where it put them.
 
 | Option | What it does |
 | --- | --- |
@@ -118,8 +120,8 @@ It writes every image in up to six sizes, from 375 to 2880 px high, and a file `
 | `--format <format>` | Format of the converted images: `avif` (default), `webp` or `jpeg`. See [Formats and browsers](#formats-and-browsers). |
 | `--quality <1-100>` | Higher means better images and larger files. The default depends on the format: 60 for AVIF, 80 for WebP, 85 for JPEG. |
 | `--keep-originals` | Also copies your original files, into a folder `raw`. The viewer loads them when someone zooms in far enough. |
-| `--outputDir <path>` | Writes to this folder instead. It is used as it is, the name of a gallery is not added to it. |
-| `--remoteBaseUrl <url>` | URL the browser loads the images from, if your app does not serve them itself. See [Images on another server](#images-on-another-server). |
+| `--outputDir <path>` | Writes to this folder instead. It is used as it is, the name of a gallery is not added to it. The paths in `data.json` still begin with `assets/img/gallery`, unless `--remoteBaseUrl` says otherwise. |
+| `--remoteBaseUrl <url>` | URL the browser loads the images from, if your app does not serve them as `assets/img/gallery`. The name of a gallery is not added to it. See [Images on another server](#images-on-another-server). |
 | `-h`, `--help` | Shows all options. |
 
 ```bash
@@ -128,11 +130,12 @@ npx angular2-image-gallery <path/to/your/images> -d --format webp --quality 75
 
 What the command does with your images:
 
-- It reads JPEG, PNG, WebP, AVIF, TIFF and GIF files. Other files in the folder, such as camera raw files or HEIC images, are skipped and listed at the end.
+- It reads the JPEG, PNG, WebP, AVIF, TIFF and GIF files of the folder, not those of folders inside of it. Other files, such as camera raw files or HEIC images, are skipped and listed at the end.
 - It never enlarges an image. An image that is smaller than a size is stored in its own size instead, and the larger sizes are left out.
-- It writes no metadata into the converted images, so nobody finds out from them where a photo was taken. If the camera noted that an image is rotated, it is turned upright.
+- It writes no metadata into the converted images, so nobody finds out from them where a photo was taken. `data.json` has the name of every original file and the date it was taken. If the camera noted that an image is rotated, it is turned upright.
 - With `--keep-originals` the copies in `raw` stay as they are, **including their metadata**. Photos from phones usually contain the place where they were taken. TIFF files are not copied, browsers cannot show them.
 - It deletes nothing. When you convert again with other options, the files of the earlier conversion stay in the folder. The command lists the folders with files that are no longer needed, deleting them is up to you.
+- It uses the names of your files in the URLs of the images as they are. Avoid `#`, `?` and `%` in them.
 
 Apps that called the script as `node node_modules/angular2-image-gallery/convert.js <path/to/your/images>` can keep doing so.
 
@@ -217,7 +220,7 @@ images: ImageMetadata[] = [
 
 This is also the format of `data.json`: a JSON array of such objects. To let the gallery load a file of your own, pass its URL as `[metadataUri]`.
 
-Images that arrive later can be passed with the `async` pipe. As long as the value is `null`, the gallery stays empty and loads nothing:
+Images that arrive later can be passed with the `async` pipe (import `AsyncPipe`). As long as the value is `null`, the gallery stays empty and loads nothing:
 
 ```html
 <gallery [images]="images$ | async" />
@@ -237,7 +240,7 @@ npx angular2-image-gallery <path/to/your/images> --outputDir <folder/to/upload> 
 
 `--outputDir` is where the files are written, `--remoteBaseUrl` is the URL that this folder will have. Upload the folder as it is: `data.json` and the folders `preview_xxs` to `preview_xl`, of which only those exist that an image is large enough for, and `raw` with `--keep-originals`.
 
-The server has to allow requests from the origin of your app (CORS), and it has to send the images with the content type of their format, such as `image/avif`.
+The server has to allow requests for `data.json` from the origin of your app (CORS). It should send the images with the content type of their format, such as `image/avif`.
 
 ### Placing the viewer yourself
 
@@ -291,7 +294,7 @@ protected readonly shown = linkedSignal(() => this.image())
 
 The gallery works in apps with server-side rendering and hydration (`ng new --ssr`). The server renders it empty, because the arrangement of the images depends on the width of the page. The images appear as soon as the browser has taken over.
 
-While it renders, the server loads `data.json` from its own address and hands it to the browser with the page. So convert your images before you build: without the file, `ng build` fails while it prerenders (`Unable to handle request: '/assets/img/gallery/data.json'`).
+While it renders, the server loads `data.json` from its own address and hands it to the browser with the page. So convert your images before you build. Without the file, `ng build` fails while it prerenders: it reports `Unable to handle request: '/assets/img/gallery/data.json'`, waits for half a minute and ends with a timeout.
 
 Do not put the gallery into a `@defer` block that hydrates on interaction. There is nothing to interact with before it has rendered, so it would stay empty.
 
@@ -303,9 +306,9 @@ The tests of the gallery run in Chromium with every change. They have also been 
 
 ## Troubleshooting
 
-**The gallery stays empty.** Open the console of the browser. `Did you run the convert script from angular2-image-gallery for your images first?` means that `data.json` could not be loaded: convert your images, and check that they went to the folder your app serves.
+**The gallery stays empty.** Open the console of the browser. `Did you run the convert script from angular2-image-gallery for your images first?` means that `data.json` could not be loaded: convert your images, and check that they went to the folder your app serves. If `ng serve` was running while you converted, restart it. It does not notice new files in `public/` on its own.
 
-**The gallery shows colored boxes in the right sizes, but no images.** The browser cannot show the format of the images, see [Formats and browsers](#formats-and-browsers).
+**The gallery shows colored boxes with the names of the images, but no images.** The console of the browser tells which of two reasons it is. Errors with the status 404 mean that the files are not where `data.json` says. No errors mean that the browser cannot show the format of the images, see [Formats and browsers](#formats-and-browsers).
 
 **The command reports that sharp could not be loaded.** It converts the images with [sharp](https://sharp.pixelplumbing.com), which npm installs together with a binary for your platform. The binary is missing if the packages were installed with `--omit=optional`, or on another platform than the one the command runs on. See the [installation guide of sharp](https://sharp.pixelplumbing.com/install).
 
