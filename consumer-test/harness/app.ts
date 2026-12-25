@@ -218,6 +218,15 @@ export class ButtonStyles {}
       @case ('plain-fields') {
         <app-plain-fields />
       }
+      @case ('removable') {
+        @if (galleryThere()) {
+          <gallery [(viewerIndex)]="shown" (viewerChange)="logViewerChange($event)" />
+        }
+        <button (click)="clicks.set(clicks() + 1)">button of the page</button>
+        <output aria-label="clicks">{{ clicks() }}</output>
+        <output aria-label="viewerIndex">{{ '' + shown() }}</output>
+        <output aria-label="viewerChange log">{{ viewerChanges().join(' ') }}</output>
+      }
     }
   `,
 })
@@ -236,6 +245,11 @@ export class App {
   /** ?viewer=external places the viewer next to the gallery, ?viewer=none leaves it out */
   protected readonly viewerPlace = parameters.get('viewer') ?? 'inside'
   private readonly indexed = viewChild<GalleryComponent>('indexed')
+  /** the app takes its gallery out of the page, as an @if or a tab of its own would */
+  protected readonly galleryThere = signal(true)
+  /** counts the clicks on a button of the page, which only get there if no viewer is in the way */
+  protected readonly clicks = signal(0)
+  private readonly router = inject(Router)
   /** everything the router does, e.g. NavigationStart NavigationEnd Scroll */
   protected readonly routerEvents = signal<string[]>([])
   protected readonly galleryName = signal('')
@@ -252,8 +266,8 @@ export class App {
   ]
 
   constructor() {
-    inject(Router)
-      .events.pipe(takeUntilDestroyed())
+    this.router.events
+      .pipe(takeUntilDestroyed())
       .subscribe((event) => this.routerEvents.update((events) => [...events, event.constructor.name]))
 
     // What the code of an app does at a time of its own, with no user involved. An open viewer covers the page, so
@@ -265,6 +279,8 @@ export class App {
         /** numbers of the fixture images, e.g. [4, 3, 2, 1], or null for "not there yet" */
         images: (numbers: number[] | null) => this.listed.set(numbers && numbers.map((number) => fixtures[number - 1])),
         close: () => this.indexed()?.closeViewer(),
+        remove: () => this.galleryThere.set(false),
+        navigate: (url: string) => void this.router.navigateByUrl(url),
       },
     })
   }

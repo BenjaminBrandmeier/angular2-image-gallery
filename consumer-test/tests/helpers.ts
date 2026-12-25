@@ -148,17 +148,24 @@ export const expectViewerShows = (page: Page, number: number) =>
 
 export const expectViewerClosed = (page: Page) => expect.poll(() => imageInViewer(page), { message: 'viewer is closed' }).toBe(0)
 
+/** resolves as soon as an image has taken the middle of the screen, while the viewer may still be on its way to it */
+export const viewerReaches = (page: Page, number: number) =>
+  expect.poll(() => imageInViewer(page), { message: `viewer reaches image ${number}`, intervals: [20] }).toBe(number)
+
 type Harness = {
   show(index?: number): void
   showSecond(index?: number): void
   images(numbers: number[] | null): void
   close(): void
+  remove(): void
+  navigate(url: string): void
 }
 
 /**
  * Lets the app of the harness do something in its own code, with no user involved: `appDoes(page, 'show', 5)` sets
  * its value of `viewerIndex`, `'images'` replaces the images it passes to the gallery by the fixtures with these
- * numbers, `'close'` calls `closeViewer()`.
+ * numbers, `'close'` calls `closeViewer()`, `'remove'` takes the gallery of the scenario `removable` out of the page,
+ * `'navigate'` lets the router go to another url.
  */
 export const appDoes = <Action extends keyof Harness>(page: Page, action: Action, ...args: Parameters<Harness[Action]>) =>
   page.evaluate(

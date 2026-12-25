@@ -1,4 +1,16 @@
-import { appShows, expect, expectViewerClosed, expectViewerShows, open, openViewer, recordErrors, test, thumbnail } from './helpers'
+import {
+  appDoes,
+  appShows,
+  expect,
+  expectViewerClosed,
+  expectViewerShows,
+  open,
+  openViewer,
+  recordErrors,
+  test,
+  thumbnail,
+  viewerReaches,
+} from './helpers'
 
 // An app with the Angular Router and two routes. Its router restores scroll positions.
 
@@ -94,6 +106,20 @@ test('link of the app works while the viewer was opened and closed before', asyn
   await page.goBack()
   await expect(page).toHaveURL(/\/gallery$/)
   await expect(page.getByText('gallery page number 2')).toBeVisible()
+})
+
+test('app that leaves the page of the gallery while its viewer moves on to the next image gets the other page, and nothing in the console', async ({
+  page,
+}) => {
+  const errors = recordErrors(page)
+  await openViewerOnGalleryPage(page)
+  await page.keyboard.press('ArrowRight')
+  await viewerReaches(page, 4)
+  await appDoes(page, 'navigate', '/other')
+  await expect(page.getByRole('paragraph').filter({ hasText: 'other page' })).toBeVisible()
+  await expectViewerClosed(page)
+  await page.waitForTimeout(600)
+  expect(errors).toEqual([])
 })
 
 // The recipe of the README for links that lead straight into the viewer: the router binds ?image= to an input of the

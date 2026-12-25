@@ -117,21 +117,33 @@ export class ViewerCarouselComponent {
       this.current = this.index()
       this.resized()
       this.ready = true
+      const stopListening: (() => void)[] = []
+      const listen = <Type extends keyof HTMLElementEventMap>(
+        type: Type,
+        listener: (event: HTMLElementEventMap[Type]) => void,
+        options?: AddEventListenerOptions
+      ) => {
+        element.addEventListener(type, listener, options)
+        stopListening.push(() => element.removeEventListener(type, listener, options))
+      }
       // these events come with every frame, none of them is a reason to check the app for changes
       this.zone.runOutsideAngular(() => {
         observer.observe(element)
-        element.addEventListener('scroll', this.onScroll, { passive: true })
+        listen('scroll', this.onScroll, { passive: true })
         // Capturing, to keep them apart from the listeners of the gestures for the same events: zone.js puts all
         // listeners of an event on an element into one, and that one would be passive for the gestures as well.
-        element.addEventListener('touchstart', this.userScrolls, { passive: true, capture: true })
-        element.addEventListener('wheel', this.userScrolls, { passive: true, capture: true })
-        element.addEventListener('pointerdown', this.onPointerDown)
-        element.addEventListener('pointermove', this.onPointerMove)
-        element.addEventListener('pointerup', this.onPointerUp)
-        element.addEventListener('pointercancel', this.onPointerUp)
+        listen('touchstart', this.userScrolls, { passive: true, capture: true })
+        listen('wheel', this.userScrolls, { passive: true, capture: true })
+        listen('pointerdown', this.onPointerDown)
+        listen('pointermove', this.onPointerMove)
+        listen('pointerup', this.onPointerUp)
+        listen('pointercancel', this.onPointerUp)
         this.gestures = new ZoomGestures(this)
       })
       destroyRef.onDestroy(() => {
+        // The element still gets events after it has left the page: if the carousel was on its way to another image,
+        // a last `scroll` with the scroll position 0. That would look like the user going back to the first image.
+        stopListening.forEach((stop) => stop())
         this.gestures?.destroy()
         observer.disconnect()
         cancelAnimationFrame(this.frame)

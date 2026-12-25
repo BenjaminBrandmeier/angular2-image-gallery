@@ -1,5 +1,8 @@
+import type { Page } from '@playwright/test'
 import {
   allImages,
+  appDoes,
+  appShows,
   clickClose,
   drag,
   expect,
@@ -10,11 +13,13 @@ import {
   open,
   openViewer,
   openViewers,
+  recordErrors,
   recordRequests,
   sharpnessInViewer,
   swipe,
   thumbnail,
   test,
+  viewerReaches,
   visibleImages,
 } from './helpers'
 
@@ -317,6 +322,46 @@ test('app closes the viewer with closeViewer() of the gallery', async ({ page })
   await openViewer(page, 5)
   await expectViewerClosed(page)
   await expect(page.getByLabel('viewerChange log')).toHaveText('true false true false')
+})
+
+// ---- the viewer goes away while it is still on its way to the next image ----
+
+for (const [how, close] of [
+  ['Escape', (page: Page) => page.keyboard.press('Escape')],
+  ['its button', (page: Page) => clickClose(page)],
+  ['the Back button', (page: Page) => page.goBack()],
+  ['the app', (page: Page) => appDoes(page, 'show', undefined)],
+] as const) {
+  test(`viewer that is closed by ${how} while it moves on to the next image leaves nothing in the console`, async ({ page }) => {
+    const errors = recordErrors(page)
+    await open(page, 'removable')
+    await openViewer(page, 3)
+    await page.keyboard.press('ArrowRight')
+    await viewerReaches(page, 4)
+    await close(page)
+    await expectViewerClosed(page)
+    // the viewer leaves the page a moment after it was closed, and the browser was still scrolling it
+    await page.waitForTimeout(600)
+    expect(errors).toEqual([])
+
+    await openViewer(page, 2)
+    await expect(appShows(page, 'viewerIndex')).toHaveText('1')
+  })
+}
+
+test('gallery that is taken out of the page while its viewer moves on to the next image takes the viewer with it', async ({ page }) => {
+  const errors = recordErrors(page)
+  await open(page, 'removable')
+  await openViewer(page, 3)
+  await page.keyboard.press('ArrowRight')
+  await viewerReaches(page, 4)
+  await appDoes(page, 'remove')
+  await expectViewerClosed(page)
+  // nothing is left above the page
+  await page.getByRole('button', { name: 'button of the page' }).click()
+  await expect(appShows(page, 'clicks')).toHaveText('1')
+  await page.waitForTimeout(600)
+  expect(errors).toEqual([])
 })
 
 test('on a touch screen the arrows are out of sight, but there for screen readers and for a keyboard', async ({ page }) => {
