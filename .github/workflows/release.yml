@@ -1,0 +1,138 @@
+name: Release
+
+# Hands a release to npm when its tag is pushed. Tags are the version without a prefix: 22.0.0, 22.1.0-next.0.
+# The package is staged, not published: it goes live once a maintainer has approved it on npmjs.com with a second
+# factor. npm knows this workflow as a trusted publisher of the package, there is no token.
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
+
+permissions:
+  contents: read
+
+# one release at a time, the dist-tag of a release depends on what is on npm
+concurrency: release
+
+env:
+  PACKAGE: angular2-image-gallery
+
+jobs:
+  # The jobs before `publish` are the ones of ci.yml, without a cache: nothing but the repository goes into a release.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run lib
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:cli
+      - run: npm run lint
+      # this file is what the other platforms test and what npm gets
+      - run: npm pack ./dist/angular2-image-gallery
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: ${{ env.PACKAGE }}-*.tgz
+          if-no-files-found: error
+
+  consumer-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:consumer
+
+  convert-script:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: package
+      - run: node consumer-test/cli.mjs package
+
+  # Runs no code of the repository and installs nothing: it takes the file that `build` packed and hands it to npm.
+  publish:
+    needs: [build, consumer-test, convert-script]
+    if: github.repository == 'BenjaminBrandmeier/angular2-image-gallery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # lets npm verify that it is this workflow that publishes
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26 # trusted publishing needs npm 11.5.1 or later, staging 11.15.0
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - name: Read the version of the package and the latest one on npm
+        id: versions
+        run: |
+          set -euo pipefail
+          version=$(tar -xzOf "$PACKAGE"-*.tgz package/package.json | jq -r .version)
+          latest=$(curl -fsS "https://registry.npmjs.org/-/package/$PACKAGE/dist-tags" | jq -r .latest)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+      - name: Choose the dist-tag
+        id: dist-tag
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          VERSION: ${{ steps.versions.outputs.version }}
+          LATEST: ${{ steps.versions.outputs.latest }}
+        run: |
+          set -euo pipefail
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || fail "'$VERSION' is not a version this workflow publishes"
+          [[ $REF_NAME == "$VERSION" ]] || fail "the tag $REF_NAME does not match the version $VERSION of the package"
+          [[ $LATEST =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "cannot tell the latest release on npm, got '$LATEST'"
+
+          # A version that is ahead of the latest release gets the tag that moves: latest, or next for a pre-release.
+          # Everything else gets a tag of its major version, so a patch for version 21 never takes latest back from 22.
+          release=${VERSION%%-*}
+          major=${VERSION%%.*}
+          if [[ $release != "$LATEST" && $(printf '%s\n' "$LATEST" "$release" | sort -V | tail -n 1) == "$release" ]]; then
+            if [[ $VERSION == *-* ]]; then tag=next; else tag=latest; fi
+          else
+            if [[ $VERSION == *-* ]]; then tag="next-$major"; else tag="release-$major"; fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "$PACKAGE@$VERSION gets the dist-tag $tag, latest on npm is $LATEST"
+      # --provenance is what npm does anyway for a trusted publisher. Spelled out, a release without it fails
+      # instead of going out unnoticed. The verbose log tells why npm did not accept the workflow, if it does not.
+      - name: Stage the package on npm
+        env:
+          VERSION: ${{ steps.versions.outputs.version }}
+          TAG: ${{ steps.dist-tag.outputs.tag }}
+        run: |
+          npm stage publish "./$PACKAGE-$VERSION.tgz" --tag "$TAG" --provenance --loglevel verbose
+          echo "Staged $PACKAGE@$VERSION with the dist-tag \`$TAG\`. It is published once it is approved under \"Staged Packages\" on npmjs.com." >> "$GITHUB_STEP_SUMMARY"

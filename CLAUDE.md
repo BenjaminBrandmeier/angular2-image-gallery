@@ -20,7 +20,7 @@ Run them in this order in a fresh clone, after `npm ci`:
 
 The demo app depends on the built library (`"angular2-image-gallery": "file:dist/angular2-image-gallery"`), so `npm run lib` has to run before `npm run build` and `npm start`, and again after every change to the library.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs all of them except the dev servers on every push and pull request, and `consumer-test/cli.mjs` on Linux, macOS and Windows. `.github/workflows/latest-angular.yml` runs the consumer test with `--angular=latest` once a week.
+GitHub Actions (`.github/workflows/ci.yml`) runs all of them except the dev servers on every push and pull request, and `consumer-test/cli.mjs` on Linux, macOS and Windows. `.github/workflows/latest-angular.yml` runs the consumer test with `--angular=latest` once a week. `.github/workflows/release.yml` hands a release to npm when a version tag is pushed: it runs the same jobs and stages the package, which goes live once the maintainer approves it on npmjs.com.
 
 ### Consumer test
 
