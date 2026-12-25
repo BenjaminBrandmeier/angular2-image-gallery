@@ -83,7 +83,7 @@ npx angular2-image-gallery <path/to/your/images> --gName=yourGalleryName
 
 More options:
 
-`--format` is the format of the converted images: `avif` (default), `webp` or `jpeg`. AVIF files are the smallest, and all current browsers show them: Chrome since version 85, Firefox since 93, Safari since 16.4 (iOS 16) and Edge since 121. A browser that is older than that shows no images at all, so choose `webp` or `jpeg` if your visitors may use one.
+`--format` is the format of the converted images: `avif` (default), `webp` or `jpeg`. AVIF files are the smallest, and all current browsers show them: Chrome since version 85, Firefox since 93, Safari since 16.4 (on iOS since 16) and Edge since 121. A browser that is older than that shows no images at all, so choose `webp` or `jpeg` if your visitors may use one.
 
 `--quality` is a number from 1 to 100, higher means better images and larger files. The default depends on the format: 60 for AVIF, 80 for WebP and 85 for JPEG.
 
