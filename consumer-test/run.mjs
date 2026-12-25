@@ -11,6 +11,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
+import { images } from './fixtures/images.mjs'
+import { solidPng } from './fixtures/png.mjs'
 
 const here = import.meta.dirname
 const repo = path.dirname(here)
@@ -115,10 +117,23 @@ async function createHarnessApp(dir, name, library) {
   }
 }
 
+/**
+ * The images the app that follows the README converts: a large original, one that is exactly as large as the
+ * smallest size and one that is smaller than that.
+ */
+function writePhotos(dir) {
+  fs.mkdirSync(dir)
+  fs.copyFileSync(path.join(here, 'fixtures/gallery/raw/image01.png'), path.join(dir, 'image01.png'))
+  fs.copyFileSync(path.join(here, 'fixtures/gallery/preview_xxs/image02.png'), path.join(dir, 'image02.png'))
+  fs.writeFileSync(path.join(dir, 'image03.png'), solidPng(120, 120, images[2].color))
+}
+
 /** Follows the README to the letter: / shows the gallery without parameters, /?named the one with all of them. */
 async function createReadmeApp(dir, name, library) {
   const [, ...installArgs] = find(/^npm install angular2-image-gallery.*$/m)[0].split(' ')
-  const converts = [/^node .*\/convert\.js(?!.*--gName).*$/m, /^node .*\/convert\.js.*--gName.*$/m].map((pattern) => find(pattern)[0])
+  const converts = [/^npx angular2-image-gallery (?!.*--gName).*$/m, /^npx angular2-image-gallery .*--gName.*$/m].map(
+    (pattern) => find(pattern)[0]
+  )
   const [defaultTemplate] = find(/<gallery><\/gallery>/)
   const [namedTemplate] = find(/<gallery\s[\s\S]*?<\/gallery>/)
 
@@ -148,18 +163,17 @@ export class App {
   )
 
   const photos = path.join(dir, 'photos')
-  fs.mkdirSync(photos)
-  for (const image of ['image01.png', 'image02.png']) {
-    fs.copyFileSync(path.join(here, 'fixtures/gallery/preview_xxs', image), path.join(photos, image))
-  }
+  writePhotos(photos)
+  // without the package npx would fetch the released one and run that
+  const run = (command, ...args) =>
+    install.code === 0 ? exec(command, args, app) : { code: -1, output: 'not run, the installation failed' }
   const convert = await Promise.all(
-    converts.map((command) => {
-      const [node, ...args] = command.split(' ').map((arg) => (arg === '<path/to/your/images>' ? photos : arg))
-      return exec(node, args, app)
-    })
+    converts.map((command) => run(...command.split(' ').map((arg) => (arg === '<path/to/your/images>' ? photos : arg))))
   )
+  // how the script was called up to version 21, and still is in the scripts of existing apps
+  const legacy = await run('node', 'node_modules/angular2-image-gallery/convert.js', photos, '--gName=legacy', '-d')
 
-  const result = { app, install, convert, build: await build(app) }
+  const result = { app, install, convert, legacy, build: await build(app) }
   fs.writeFileSync(path.join(dir, 'readme.json'), JSON.stringify(result, null, 2))
 }
 

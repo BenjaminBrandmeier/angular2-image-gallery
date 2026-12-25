@@ -18,25 +18,21 @@ The project consists of a gallery (+ viewer) and a script for image preparation.
 
 ### Fundamentals
 
-Before Using the gallery, you have to process all of your images with the **convert** script.
+Before using the gallery, you have to process all of your images with the **convert** script. It comes with the package and needs nothing else to be installed.
 
-The processed images will be stored to your applications assets.
+The processed images are stored in the assets of your application.
 
 The viewer takes care of an optimal image quality being served based on the users screen resolution.
 
 ### Installation
 
-#### 1. Install graphicsmagick
-
-Follow the instructions: [http://www.graphicsmagick.org/README.html#installation](http://www.graphicsmagick.org/README.html#installation)
-
-#### 2. Install dependencies
+#### 1. Install the package
 
 ```bash
 npm install angular2-image-gallery@next --save
 ```
 
-#### 3. Import the gallery
+#### 2. Import the gallery
 
 Import the gallery in your component.
 
@@ -53,13 +49,21 @@ If your app is based on NgModules, add `GalleryComponent` to the imports of your
 
 `Angular2ImageGalleryModule` still works, but it is deprecated.
 
-#### 4. Run convert script
+#### 3. Convert your images
+
+Run the convert script in the folder of your app:
 
 ```bash
-node node_modules/angular2-image-gallery/convert.js <path/to/your/images> --outputDir public/assets/img/gallery
+npx angular2-image-gallery <path/to/your/images>
 ```
 
-New Angular apps only serve files from `public/`. If your app serves `src/assets/` instead (see `assets` in your `angular.json`), leave out `--outputDir`.
+It writes every image in up to six sizes and a file `data.json` that describes them to `public/assets/img/gallery`. If your app serves `src/assets/` instead of `public/` (see `assets` in your `angular.json`), they go to `src/assets/img/gallery`. The script tells you where it put them.
+
+The script reads JPEG, PNG, WebP, AVIF, TIFF and GIF files. Other files in the folder, such as camera raw files or HEIC images, are skipped and listed at the end.
+
+Images are never enlarged: an image that is smaller than a size is stored in its own size instead, and the larger sizes are left out.
+
+The converted images contain no metadata, so nobody finds out from them where a photo was taken. If the camera noted that an image is rotated, the script turns it upright.
 
 Add a flag to define the order of the images inside the gallery
 
@@ -73,13 +77,41 @@ Additional optional parameter to support multiple galleries. Add it if you want 
 
 `--gName=yourGalleryName`
 
-`--outputDir` is used as it is, so it has to include the name of the gallery:
-
 ```bash
-node node_modules/angular2-image-gallery/convert.js <path/to/your/images> --gName=yourGalleryName --outputDir public/assets/img/gallery/yourGalleryName
+npx angular2-image-gallery <path/to/your/images> --gName=yourGalleryName
 ```
 
-#### 5. Embed gallery in your template
+More options:
+
+`--format` is the format of the converted images: `avif` (default), `webp` or `jpeg`. AVIF files are the smallest, and all current browsers show them: Chrome since version 85, Firefox since 93, Safari since 16.4 (iOS 16) and Edge since 121. A browser that is older than that shows no images at all, so choose `webp` or `jpeg` if your visitors may use one.
+
+`--quality` is a number from 1 to 100, higher means better images and larger files. The default depends on the format: 60 for AVIF, 80 for WebP and 85 for JPEG.
+
+`--keep-originals` also copies your original files, into a folder `raw`, and the viewer loads them when someone zooms in far enough. The originals stay as they are, **including their metadata**: photos from phones usually contain the place where they were taken. TIFF files are not copied, browsers cannot show them.
+
+`--outputDir` writes to another folder. It is used as it is, the name of the gallery is not added to it.
+
+`--remoteBaseUrl` see [Fetching images from an external data source](#fetching-images-from-an-external-data-source).
+
+```bash
+npx angular2-image-gallery <path/to/your/images> --format webp --quality 75 --keep-originals
+```
+
+To describe an image for screen readers, add an `alt` text to its entry in `data.json`. The script keeps these texts when you convert your images again:
+
+```json
+{
+  "name": "image001.jpg",
+  "alt": "A lighthouse on a cliff at dusk",
+  ...
+}
+```
+
+When you convert again with other options, the files of the earlier conversion stay in the folder. The script lists the ones that are no longer needed, deleting them is up to you.
+
+The former way to call the script still works: `node node_modules/angular2-image-gallery/convert.js <path/to/your/images>`.
+
+#### 4. Embed gallery in your template
 
 ```html
 <gallery></gallery>
@@ -208,7 +240,9 @@ This is possible, but not the intent of this project. Please [CLICK HERE](https:
 
 ## Troubleshooting
 
-If the conversion process fails, make sure you have enough swap space provided.
+The convert script uses [sharp](https://sharp.pixelplumbing.com), which npm installs together with a binary for your platform. If the script reports that sharp could not be loaded, the binary is missing: most often because the packages were installed with `--omit=optional` or on another platform than the one the script runs on. See the [installation guide of sharp](https://sharp.pixelplumbing.com/install).
+
+Converting large photos to AVIF takes time and memory: for 42 photos of up to 36 megapixels it is about two minutes and up to 4 GB on a machine with 16 cores. `--format webp` is five times as fast and gets by with a third of the memory.
 
 If you experience any other issues, please raise an issue on GitHub.
 

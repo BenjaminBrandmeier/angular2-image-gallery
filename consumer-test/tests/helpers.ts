@@ -28,7 +28,7 @@ export function recordRequests(page: Page): string[] {
 
 /** numbers of the fixture images among the requested paths, in ascending order */
 export const imagesIn = (paths: string[]) =>
-  [...new Set(paths.map((path) => Number(path.match(/image(\d+)\.png$/)?.[1])).filter(Boolean))].sort((a, b) => a - b)
+  [...new Set(paths.map((path) => Number(path.match(/image(\d+)\.\w+$/)?.[1])).filter(Boolean))].sort((a, b) => a - b)
 
 export const open = (page: Page, scenario: string) => page.goto(`/?scenario=${scenario}`)
 
@@ -61,7 +61,7 @@ export const visibleImages = (page: Page): Promise<number[]> =>
         const { top, bottom, width, height } = img.getBoundingClientRect()
         return img.complete && img.naturalWidth > 0 && width > 0 && height > 0 && bottom > 0 && top < innerHeight && img.checkVisibility()
       })
-      .map((img) => Number(img.currentSrc.match(/image(\d+)\.png$/)?.[1]))
+      .map((img) => Number(img.currentSrc.match(/image(\d+)\.\w+$/)?.[1]))
       .filter(Boolean)
   )
 

@@ -63,7 +63,7 @@ The currently expected JSON format looks like this:
 ]
 ```
 
-This is an example for one image. You define the ordering of your images. The dimensions (preview_xxs, preview_xs, preview_s, etc.) are mandatory.
+This is an example for one image. You define the ordering of your images. An image needs at least one of the dimensions (preview_xxs, preview_xs, preview_s, etc.), the gallery offers the browser all the ones it has. The convert script leaves out the ones that are larger than the image itself, and it only writes `raw` with `--keep-originals`.
 
 `"name"` and `"dominantColor"` are optional. An image may also have an `"alt"` text, which describes the image for those who cannot see it.
 

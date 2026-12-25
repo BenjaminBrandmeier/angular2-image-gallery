@@ -13,15 +13,15 @@ The images metadata will be created by the convert script.
 ## 2. Additional convert options
 
 ```bash
-node node_modules/angular2-image-gallery/convert.js <path/to/your/images>
+npx angular2-image-gallery <path/to/your/images> --outputDir <path/of/your/server> --remoteBaseUrl https://example.com/photos
 ```
 
 `--outputDir` defines the export location of the images after conversion.
 
-`--remoteBaseUrl` defines where the images will be fetched from during runtime, possibly a different host.
+`--remoteBaseUrl` defines where the images will be fetched from during runtime, possibly a different host. It is used as it is, the name of a gallery (`--gName`) is not added to it.
 
 ## 3. Expected serving structure
-The convert script does two things. 
+The convert script does two things.
 
 1. It creates a metadata file (JSON) which describes the images and where they are stored.
 
@@ -29,29 +29,29 @@ The convert script does two things.
 
 The folder structure looks like this:
 
+    -- data.json
     -- preview_xxs
-      -- your_image01.jpg
+      -- your_image01.avif
          ...
     -- preview_xs
-      -- your_image01.jpg
+      -- your_image01.avif
          ...
     -- preview_s
-      -- your_image01.jpg
+      -- your_image01.avif
          ...
     -- preview_m
-      -- your_image01.jpg
+      -- your_image01.avif
          ...
     -- preview_l
-      -- your_image01.jpg
+      -- your_image01.avif
          ...
     -- preview_xl
-      -- your_image01.jpg
-         ...
-    -- raw
-      -- your_image01.jpg
+      -- your_image01.avif
          ...
 
-The gallery expects this structure served from your server.
+The files end in `.webp` or `.jpg` if you convert with `--format webp` or `--format jpeg`. A folder only exists if an image is large enough for its size, and with `--keep-originals` there is one more, `raw`, with your original files.
+
+The gallery expects this structure served from your server. Make sure the server sends the files with the content type of their format, `image/avif` for AVIF.
 
 If you'd like to create your individual structure and your own JSON please [CLICK HERE](https://github.com/BenjaminBrandmeier/angular2-image-gallery/blob/master/docs/ownJSON.md)
 
