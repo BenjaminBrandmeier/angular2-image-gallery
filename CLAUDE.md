@@ -75,6 +75,7 @@ Gallery and viewer hand all sizes to the browser (`srcset`, `sizes`), which pick
 - The entry of an open viewer in the history is added right away if the user opened it (`navigator.userActivation`), otherwise with the first thing the user does in the viewer
 - State lives in the gallery, there is no shared service: several galleries on one page are independent. Members of the gallery that only the viewer needs are marked `@internal` and stay out of the published typings (`stripInternal`)
 - Gallery and viewer do not change the metadata they get
+- Thumbnails have `loading="lazy"`, except the ones in the rows that begin inside the window when the gallery shows its first images (`imagesAbove()` in `gallery/layout.ts`, counted once). Loading those lazily would delay them, and Angular warns about it in development (`NG0913`). The consumer test fails on any warning in the console, this one included
 - The viewer has the images of the one it shows and its two neighbours in the DOM, every other slide is empty
 - Events that come with every frame (`scroll`, pointer moves, `ResizeObserver`) are handled outside of the Angular zone and reach the template only through signals
 - An open viewer has an entry of its own in the browser history, so Back closes it. The Angular Router gets to see these steps and skips them as navigations to the current url, `viewer-history.ts` keeps its scroll position restoration from scrolling the page to the top

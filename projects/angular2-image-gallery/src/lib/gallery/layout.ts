@@ -48,3 +48,17 @@ export function layoutRows(images: readonly Size[], containerWidth: number, flex
   }
   return { margin, rows }
 }
+
+/** The number of images in the rows that begin less than `height` px below the top of the first row. */
+export function imagesAbove({ margin, rows }: Layout, height: number): number {
+  let top = 0
+  let count = 0
+  for (const row of rows) {
+    if (top >= height) {
+      break
+    }
+    count += row.length
+    top += row[0].height + margin
+  }
+  return count
+}

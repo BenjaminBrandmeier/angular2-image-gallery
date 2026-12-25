@@ -9,6 +9,7 @@ import {
   openViewers,
   pageArrows,
   previousPage,
+  recordErrors,
   recordRequests,
   sharpness,
   test,
@@ -69,6 +70,16 @@ test('[lazyLoadGalleryImages]="true" loads images when they come into view', asy
   await page.mouse.move(640, 360)
   await page.mouse.wheel(0, 20_000)
   await expect.poll(() => visibleImages(page)).toContain(12)
+})
+
+test('images that are in sight from the start are not loaded lazily, Angular has nothing to warn about', async ({ page }) => {
+  const errors = recordErrors(page)
+  await open(page, 'default')
+  await expect.poll(() => visibleImages(page)).toEqual(allImages)
+  // Angular looks at the images once, a moment after the page has loaded (NG0913)
+  await page.waitForLoadState('load')
+  await page.waitForTimeout(1000)
+  expect(errors).toEqual([])
 })
 
 test('loads data.json exactly once, even if [flexImageSize] changes', async ({ page }) => {

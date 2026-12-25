@@ -10,6 +10,7 @@ import {
   inject,
   Injector,
   input,
+  linkedSignal,
   model,
   output,
   signal,
@@ -19,7 +20,7 @@ import {
 import { altText, ImageMetadata, resolutionsBySize, srcset } from '../data/image-metadata'
 import { ViewerComponent } from '../viewer/viewer.component'
 import { elementWidth } from './element-width'
-import { layoutRows } from './layout'
+import { imagesAbove, Layout, layoutRows } from './layout'
 import { shownIndex } from './viewer-index'
 
 @Component({
@@ -106,6 +107,21 @@ export class GalleryComponent {
     const first = this.currentPage() * this.maxRowsPerPage()
     return this.layout().rows.slice(first, first + this.maxRowsPerPage())
   })
+
+  /**
+   * The number of images that are in sight when the gallery shows its first images: the ones of the rows that begin
+   * above the lower edge of the window. It is counted once and stays, so no image changes the way it is loaded.
+   */
+  private readonly inSightAtFirst = linkedSignal<Layout, number | undefined>({
+    source: () => ({ margin: this.margin(), rows: this.rows() }),
+    computation: (firstPage, counted) =>
+      counted?.value ??
+      (firstPage.rows.length
+        ? imagesAbove(firstPage, window.innerHeight - this.container().nativeElement.getBoundingClientRect().top)
+        : undefined),
+  })
+  /** Images before this index are loaded right away. Leaving the ones in sight to lazy loading would only delay them. */
+  protected readonly eagerUntil = computed(() => (this.lazyLoadGalleryImages() ? this.inSightAtFirst() ?? 0 : Infinity))
 
   constructor() {
     effect((onCleanup) => {

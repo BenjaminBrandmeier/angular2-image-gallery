@@ -32,16 +32,12 @@ export const imagesIn = (paths: string[]) =>
 
 export const open = (page: Page, scenario: string) => page.goto(`/?scenario=${scenario}`)
 
-/**
- * Errors and warnings in the console of the page from now on, also the ones the browser itself reports there. With
- * one exception: Angular warns apps about an image that is loaded lazily although it is the largest one on screen
- * (NG0913), which is what a gallery with lazy loading shows first.
- */
+/** Errors and warnings in the console of the page from now on, also the ones the browser itself reports there. */
 export function recordErrors(page: Page): string[] {
   const errors: string[] = []
   page.on('console', (message) => {
     const text = message.text().split('\n')[0]
-    if (['error', 'warning'].includes(message.type()) && !text.includes('NG0913')) {
+    if (['error', 'warning'].includes(message.type())) {
       errors.push(text)
     }
   })

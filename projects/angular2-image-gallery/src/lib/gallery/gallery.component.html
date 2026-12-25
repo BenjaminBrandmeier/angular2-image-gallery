@@ -10,7 +10,7 @@
           [style.background]="thumbnail.image.background"
           (click)="openViewer(thumbnail.index)">
           <img
-            [loading]="lazyLoadGalleryImages() ? 'lazy' : 'eager'"
+            [loading]="thumbnail.index < eagerUntil() ? 'eager' : 'lazy'"
             [sizes]="thumbnail.width + 'px'"
             [srcset]="thumbnail.image.srcset"
             [src]="thumbnail.image.smallest.path"
