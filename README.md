@@ -8,7 +8,7 @@ A responsive image gallery for Angular. It arranges your photos in rows that fil
 
 **[Live demo](https://oidamo.de/blog/gallery-demo)**
 
-- **Gallery:** rows of equal height that fill the width of their container, whatever the formats of your images. Images load lazily, long galleries are split into pages.
+- **Gallery:** your images in rows that fill the width of their container, whatever their formats. Images load lazily, long galleries are split into pages.
 - **Viewer:** a modal dialog. Swipe, drag or use the arrow keys to move on, pinch or double tap to zoom in. Escape and the Back button close it.
 - **The right file for every screen:** every image exists in up to six sizes and the browser picks the one that fits, sharp on high-density displays and small on phones.
 - **Accessible:** images and controls are buttons with names, images can have `alt` texts, the viewer keeps the focus and returns it, animations respect `prefers-reduced-motion`.
