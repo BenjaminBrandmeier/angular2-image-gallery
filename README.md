@@ -6,6 +6,8 @@
 
 A responsive image gallery for Angular. It arranges your photos in rows that fill the page, opens them in a full-screen viewer with swipe, zoom and keyboard control, and comes with a command that converts the photos into the sizes a browser needs.
 
+[![A gallery of 14 photos, arranged in three rows that fill the width of the page](https://raw.githubusercontent.com/BenjaminBrandmeier/angular2-image-gallery/master/docs/images/gallery.jpg)](https://oidamo.de/blog/gallery-demo)
+
 **[Live demo](https://oidamo.de/blog/gallery-demo)**
 
 - **Gallery:** your images in rows that fill the width of their container, whatever their formats. Images load lazily, long galleries are split into pages.
