@@ -21,7 +21,5 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      # used by the convert script
-      - run: sudo apt-get update && sudo apt-get install -y graphicsmagick
       - run: npx playwright install --with-deps chromium
       - run: npm run test:consumer -- --angular=latest
