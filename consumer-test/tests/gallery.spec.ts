@@ -1,5 +1,6 @@
 import {
   allImages,
+  cutOffImages,
   expect,
   expectViewerShows,
   firstRow,
@@ -33,6 +34,14 @@ test('shows no arrows as long as there are no images', async ({ page }) => {
   await open(page, 'no-inputs')
   await request
   await expect(pageArrows(page)).toHaveCount(0)
+})
+
+test('last row is scaled down if its images are too wide for the gallery, none of them is cut off', async ({ page }) => {
+  // The gallery is 560px wide. At the height it aims at, the two images of its last row are 12px wider than that.
+  await page.setViewportSize({ width: 656, height: 720 })
+  await open(page, 'no-inputs')
+  await expect.poll(() => visibleImages(page)).toEqual(allImages)
+  expect(await cutOffImages(page)).toEqual([])
 })
 
 test('[maxRowsPerPage] splits the gallery into pages', async ({ page }) => {

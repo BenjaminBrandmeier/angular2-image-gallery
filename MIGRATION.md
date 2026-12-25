@@ -185,6 +185,7 @@ Rules of your app for all `button` elements do not reach the buttons of the gall
 - The arrows of the viewer are invisible on touch devices. They are still there for screen readers and the keyboard.
 - Two galleries on one page have a viewer each. A click used to open both.
 - The gallery follows every change of the width of its container, not only a resize of the window.
+- A last row whose images are too wide for the gallery is scaled down to fit, like every other row. It used to stay as it was, with its last image cut off.
 - On high-density displays the browser loads larger files for the thumbnails than before, so they are sharp.
 
 ## 5. Optional: import the components instead of the module

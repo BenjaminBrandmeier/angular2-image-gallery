@@ -21,6 +21,7 @@ Everything that changed since 21.0.1. The pre-releases below list the same chang
 * The page behind the viewer no longer scrolls
 * Buttons of gallery and viewer are not affected by `button` styles of the app
 * Fix the viewer loading a larger resolution after the image size was changed
+* Fix the last row of the gallery being cut off if its images were too wide for the gallery. Such a row is scaled down to fit now
 
 ### Convert script
 

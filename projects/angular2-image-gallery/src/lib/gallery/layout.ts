@@ -16,10 +16,12 @@ export interface Layout {
 
 /**
  * Arranges images in rows that fill the width of the container. An image joins a row as long as that brings the height
- * of the row closer to the ideal height. The last row is not stretched and may be narrower or wider than the container.
+ * of the row closer to the ideal height. The last row is not stretched and may be narrower than the container. If its
+ * images are too wide for the container, it is scaled down to fit like every other row.
  *
  * Only the ratio of the image sizes matters. The order of the calculations is the one of the versions up to
- * 22.0.0-next.0, so the results are the same down to the last bit (see layout.characterization.spec.ts).
+ * 22.0.0-next.0, so the results are the same down to the last bit (see layout.characterization.spec.ts). The one
+ * exception is a last row that is too wide: those versions left it as it was, and its last image was cut off.
  */
 export function layoutRows(images: readonly Size[], containerWidth: number, flexBorderSize: number, flexImageSize: number): Layout {
   const margin = Math.round(Math.max(1, flexBorderSize * (containerWidth / 1920)))
@@ -41,7 +43,7 @@ export function layoutRows(images: readonly Size[], containerWidth: number, flex
     while (end < images.length && distanceToIdealHeight(start, end) > distanceToIdealHeight(start, end + 1)) {
       end++
     }
-    const scale = end < images.length ? fit(start, end) : 1
+    const scale = end < images.length ? fit(start, end) : Math.min(1, fit(start, end))
     rows.push(
       widths.slice(start, end).map((width, offset) => ({ index: start + offset, width: width * scale, height: idealHeight * scale }))
     )

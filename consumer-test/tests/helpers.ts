@@ -61,6 +61,22 @@ export const visibleImages = (page: Page): Promise<number[]> =>
       .filter(Boolean)
   )
 
+/**
+ * Numbers of the fixture images in the gallery that are not shown as a whole: something hides their lower right
+ * corner. The corner is taken 3px inside of the image, rows have always ended 1px before the right edge of the gallery.
+ */
+export const cutOffImages = (page: Page): Promise<number[]> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLImageElement>('gallery img')]
+      .filter((img) => {
+        // only the page is scrolled: scrollIntoView() would also scroll a row that hides a part of its images
+        scrollBy(0, img.getBoundingClientRect().top - innerHeight / 2)
+        const { right, bottom } = img.getBoundingClientRect()
+        return document.elementFromPoint(right - 3, bottom - 3) !== img
+      })
+      .map((img) => Number(img.src.match(/image(\d+)\.\w+$/)?.[1]))
+  )
+
 /** works for thumbnails that are not loaded yet as well */
 export const thumbnail = (page: Page, number: number) =>
   page
