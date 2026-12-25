@@ -63,11 +63,11 @@ async function packLibrary(dir) {
   return path.join(dir, filename)
 }
 
-const generateApp = (dir, name, zoneless) =>
+const generateApp = (dir, name, zoneless, ssr = false) =>
   must(
     'npx',
     // prettier-ignore
-    ['--yes', `@angular/cli@${options.angular}`, 'new', name, '--defaults', '--skip-git', '--skip-tests', '--skip-install', `--zoneless=${zoneless}`],
+    ['--yes', `@angular/cli@${options.angular}`, 'new', name, '--defaults', '--skip-git', '--skip-tests', '--skip-install', `--zoneless=${zoneless}`, `--ssr=${ssr}`],
     dir
   )
 
@@ -111,6 +111,28 @@ async function createHarnessApp(dir, name, library) {
   fs.cpSync(path.join(here, 'fixtures/gallery'), path.join(app, 'public/assets/img/gallery'), { recursive: true })
   configureRouter(app)
 
+  const { code, output } = await build(app)
+  if (code !== 0) {
+    throw new Error(`the ${name} app does not build\n${output}`)
+  }
+}
+
+/**
+ * An app with server-side rendering, as `ng new --ssr` generates it. Its pages are the routes of the harness: one is
+ * rendered when the app is built, the others by its server for every request.
+ */
+async function createSsrApp(dir, name, library) {
+  const app = path.join(dir, name)
+  await must('npm', ['install', '--no-audit', '--no-fund', library], app)
+
+  fs.copyFileSync(path.join(here, 'harness/app.routes.ts'), path.join(app, 'src/app/app.routes.ts'))
+  for (const file of ['app.ts', 'app.routes.server.ts']) {
+    fs.copyFileSync(path.join(here, 'harness/ssr', file), path.join(app, 'src/app', file))
+  }
+  fs.cpSync(path.join(here, 'fixtures/gallery'), path.join(app, 'public/assets/img/gallery'), { recursive: true })
+  configureRouter(app)
+
+  // renders the page that is rendered at build time, which is where a gallery that needs a browser fails first
   const { code, output } = await build(app)
   if (code !== 0) {
     throw new Error(`the ${name} app does not build\n${output}`)
@@ -186,12 +208,13 @@ async function createApps() {
   console.log(`Creating Angular ${options.angular} apps in ${dir}`)
   const packed = options.library ?? packLibrary(dir)
   await generateApp(dir, 'zoneless', true) // alone, so that the others find @angular/cli in the npx cache
-  await Promise.all([generateApp(dir, 'zone', false), generateApp(dir, 'readme', true), packed])
+  await Promise.all([generateApp(dir, 'zone', false), generateApp(dir, 'readme', true), generateApp(dir, 'ssr', true, true), packed])
   const library = await packed
   await Promise.all([
     createHarnessApp(dir, 'zoneless', library),
     createHarnessApp(dir, 'zone', library),
     createReadmeApp(dir, 'readme', library),
+    createSsrApp(dir, 'ssr', library),
   ])
   return dir
 }
