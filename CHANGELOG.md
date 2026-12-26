@@ -37,6 +37,10 @@ Everything that changed since 21.0.1. The pre-releases below list the same chang
 
 * The only peer dependencies left are `@angular/common` and `@angular/core`. `@angular/animations`, `hammerjs`, `gm`, `app-root-path` and `onecolor` are no longer needed, `sharp` comes with the package
 
+### Package
+
+* The package contains the licence file
+
 ### Breaking
 
 * Angular 22 is required
