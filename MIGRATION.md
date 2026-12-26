@@ -12,7 +12,7 @@ Version 22 is for Angular 22. Gallery and viewer were rewritten for it, and the 
 | The markup of gallery and viewer is new | check your CSS, if it styles their inner elements ([step 4](#4-check-what-the-compiler-does-not-report)) |
 | The convert script writes AVIF files and no longer copies the originals | nothing: the images you have keep working. Converting them again is optional ([step 6](#6-your-images)) |
 
-The guide was followed step by step in an app on Angular 21.2 with version 21.0.1 of the gallery. It quotes the error messages of that run.
+The guide was followed step by step in an app on Angular 21.2 with version 21.0.1 of the gallery. It quotes the error messages of that run. It was followed a second time in an app that is based on NgModules and uses Zone.js.
 
 ## Before you start
 
@@ -29,6 +29,8 @@ Neither of the two can go first. Version 21 of the gallery only accepts Angular 
 
 - `ng update @angular/core@22 @angular/cli@22` on its own stops with `Package "angular2-image-gallery" has an incompatible peer dependency to "@angular/common" (requires "~21.x.x", would install "22.3.4")`.
 - `npm install angular2-image-gallery@22` in an app on Angular 21 stops with `ERESOLVE`: `peer @angular/common@"^22.0.0" from angular2-image-gallery`.
+
+Other libraries of your app that only accept Angular 21 stop the command in the same way, with `Incompatible peer dependencies found`. Add each of them to the command, in its version for Angular 22, for example `@angular-slider/ngx-slider@22`.
 
 If you would rather update Angular on its own: run `npm uninstall angular2-image-gallery`, commit, update Angular, and install the gallery again afterwards (`npm install angular2-image-gallery`).
 
@@ -59,7 +61,7 @@ In your `app.config.ts`, remove `importProvidersFrom(HammerModule)` and its impo
   }
 ```
 
-In an app that is based on NgModules, these are `HammerModule` and `BrowserAnimationsModule` in the `imports` of your `AppModule`. If your app has an `import 'hammerjs'` somewhere, usually in `main.ts`, remove it too.
+In an app that is based on NgModules, these are `HammerModule` and `BrowserAnimationsModule` in the `imports` of your `AppModule`, or `provideAnimations()` in its `providers`. As long as `HammerModule` is there, the compiler also reports errors for what the module declares, such as `NG8001: 'router-outlet' is not a known element`. They disappear with it. If your app has an `import 'hammerjs'` somewhere, usually in `main.ts`, remove it too.
 
 Then uninstall the two packages, again unless your app uses them itself:
 
@@ -68,6 +70,8 @@ npm uninstall hammerjs @angular/animations
 ```
 
 If the build now stops with `Could not resolve "@angular/animations/browser"`, a `provideAnimations()` is left somewhere.
+
+If the build stops with `TS5101: Option 'baseUrl' is deprecated`, or the same for another option, that is TypeScript 6, which comes with Angular 22, and an option in the `tsconfig.json` of an older app. It has nothing to do with the gallery: remove the option, or silence the error the way the message says.
 
 `gm`, `app-root-path` and `onecolor` were dependencies of the old convert script. npm installed them on its own and removes them on its own, there is nothing to uninstall. GraphicsMagick itself can go from your machine, if nothing else uses it.
 
@@ -185,6 +189,7 @@ Rules of your app for all `button` elements do not reach the buttons of the gall
 - The gallery follows every change of the width of its container, not only a resize of the window.
 - A last row whose images are too wide for the gallery is scaled down to fit, like every other row. It used to stay as it was, with its last image cut off.
 - On high-density displays the browser loads larger files for the thumbnails than before, so they are sharp.
+- Thumbnails load earlier. Lazy loading is up to the browser now, and browsers load images long before they are scrolled into view. In a gallery of 38 photos that were converted with version 21, Chromium loaded all thumbnails as soon as the page had opened: 3.5 MB instead of 1.1 MB on a desktop, and 8.2 MB instead of 0.4 MB on a phone with a high-density display. With the same photos [converted again](#6-your-images) it was 0.8 MB and 1.7 MB.
 
 ## 5. Optional: import the components instead of the module
 
