@@ -10,7 +10,7 @@ Monorepo containing an Angular 22 responsive image gallery library (`angular2-im
 
 Run them in this order in a fresh clone, after `npm ci`:
 
-- **Build library**: `npm run lib` (builds with `@angular/build:library`, compiles the convert script into dist and copies the README there)
+- **Build library**: `npm run lib` (builds with `@angular/build:library`, compiles the convert script into dist and copies the README and the licence there)
 - **Build demo app**: `npm run build`
 - **Unit tests**: `npm test` (Vitest, library only; `npm test -- --watch=false` for a single run in a terminal)
 - **Tests of the convert script**: `npm run test:cli` (see below)
