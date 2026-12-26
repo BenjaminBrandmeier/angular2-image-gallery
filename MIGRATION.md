@@ -22,17 +22,15 @@ The guide was followed step by step in an app on Angular 21.2 with version 21.0.
 ## 1. Update Angular and the gallery in one go
 
 ```bash
-npx ng update @angular/core@22 @angular/cli@22 angular2-image-gallery@next
+npx ng update @angular/core@22 @angular/cli@22 angular2-image-gallery@22
 ```
-
-Version 22 is a pre-release until 22.0.0 is out, that is why the command says `@next`.
 
 Neither of the two can go first. Version 21 of the gallery only accepts Angular 21, and version 22 only Angular 22:
 
 - `ng update @angular/core@22 @angular/cli@22` on its own stops with `Package "angular2-image-gallery" has an incompatible peer dependency to "@angular/common" (requires "~21.x.x", would install "22.3.4")`.
-- `npm install angular2-image-gallery@next` in an app on Angular 21 stops with `ERESOLVE`: `peer @angular/common@"^22.0.0" from angular2-image-gallery`.
+- `npm install angular2-image-gallery@22` in an app on Angular 21 stops with `ERESOLVE`: `peer @angular/common@"^22.0.0" from angular2-image-gallery`.
 
-If you would rather update Angular on its own: run `npm uninstall angular2-image-gallery`, commit, update Angular, and install the gallery again afterwards (`npm install angular2-image-gallery@next`).
+If you would rather update Angular on its own: run `npm uninstall angular2-image-gallery`, commit, update Angular, and install the gallery again afterwards (`npm install angular2-image-gallery`).
 
 The update of Angular changes files of your app that have nothing to do with the gallery. For those see the [update guide of Angular](https://angular.dev/update-guide?v=21.0-22.0).
 

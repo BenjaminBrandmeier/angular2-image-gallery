@@ -1,6 +1,6 @@
 # Changelog
 
-## 22.0.0 (not released yet)
+## 22.0.0
 
 Everything that changed since 21.0.1. The pre-releases below list the same changes in the order they were made. [MIGRATION.md](https://github.com/BenjaminBrandmeier/angular2-image-gallery/blob/master/MIGRATION.md) leads from version 21 to this one.
 

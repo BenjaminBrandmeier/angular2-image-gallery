@@ -21,11 +21,11 @@ A responsive image gallery for Angular. It arranges your photos in rows that fil
 In an app on Angular 22:
 
 ```bash
-npm install angular2-image-gallery@next
+npm install angular2-image-gallery
 npx angular2-image-gallery <path/to/your/images>
 ```
 
-The first command installs the package. Version 22 is a pre-release until 22.0.0 is out, that is why it says `@next`. The second command converts the images of a folder and writes them to `public/assets/img/gallery` in your app.
+The first command installs the package. The second command converts the images of a folder and writes them to `public/assets/img/gallery` in your app.
 
 Then put `<gallery />` into the template of a component and add `GalleryComponent` to its imports. In a new app that can be the root component, `src/app/app.ts`:
 
