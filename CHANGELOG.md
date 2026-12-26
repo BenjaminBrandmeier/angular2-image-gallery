@@ -47,6 +47,23 @@ Everything that changed since 21.0.1. The pre-releases below list the same chang
 * The viewer needs a browser that knows the `<dialog>` element. Images that were converted to AVIF need a browser that shows AVIF, there is no fallback
 * The convert script treats unknown options as an error and no longer reads camera raw files, PSD and PDF
 
+## 22.0.0-next.2
+
+* The convert script no longer needs GraphicsMagick: `npx angular2-image-gallery <path/to/your/images>`
+* Images are converted to AVIF, `--format` and `--quality` change that
+* Images are no longer enlarged (#4)
+* Original files are only copied with `--keep-originals`, converted images carry no metadata
+* The script finds the folder the app serves (`public/` or `src/assets/`), skips files it cannot read and lists them, and no longer waits between its steps
+* `alt` texts in `data.json` survive a new conversion
+* Fix `-c` dropping images, fix double slashes with `--remoteBaseUrl`
+* Images that are in sight from the start are loaded right away, Angular no longer warns about them in development (`NG0913`)
+* Fix a warning in the console (`NG0953`) when the viewer was closed, or its gallery removed, while it moved on to another image
+* Fix the last row of the gallery being cut off if its images were too wide for the gallery. Such a row is scaled down to fit now
+* Tested with server-side rendering
+* The only peer dependencies left are `@angular/common` and `@angular/core`
+* New README, [MIGRATION.md](https://github.com/BenjaminBrandmeier/angular2-image-gallery/blob/master/MIGRATION.md) for the way from version 21
+* Breaking: the convert script treats unknown options as an error, camera raw files, PSD and PDF are no longer read, `gm`, `app-root-path` and `onecolor` are no longer peer dependencies
+
 ## 22.0.0-next.1
 
 * `GalleryComponent` and `ViewerComponent` are standalone, `Angular2ImageGalleryModule` is deprecated
