@@ -62,6 +62,20 @@ export const visibleImages = (page: Page): Promise<number[]> =>
   )
 
 /**
+ * Fixture images of the gallery that can be seen right now: they are loaded and nothing hides their middle. Other
+ * than visibleImages() this leaves out the images that a box around the gallery cuts off.
+ */
+export const imagesInSight = (page: Page): Promise<number[]> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLImageElement>('gallery img')]
+      .filter((img) => {
+        const { left, top, width, height } = img.getBoundingClientRect()
+        return img.complete && img.naturalWidth > 0 && document.elementFromPoint(left + width / 2, top + height / 2) === img
+      })
+      .map((img) => Number(img.currentSrc.match(/image(\d+)\.\w+$/)?.[1]))
+  )
+
+/**
  * Numbers of the fixture images in the gallery that are not shown as a whole: something hides their lower right
  * corner. The corner is taken 3px inside of the image, rows have always ended 1px before the right edge of the gallery.
  */

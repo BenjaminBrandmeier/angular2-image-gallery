@@ -6,6 +6,7 @@ import {
   expectViewerShows,
   firstRow,
   imagesIn,
+  imagesInSight,
   nextPage,
   open,
   openViewers,
@@ -225,6 +226,17 @@ test('fills the width of its container, also after only the container changed', 
   expect(right).toBe(1280 - left)
   await page.getByRole('button', { name: 'narrow container' }).click()
   await expect.poll(() => firstRow(page)).toEqual({ left, right: left + 600 })
+})
+
+test('can be scrolled to its last image in a box with a fixed height that it is the direct child of', async ({ page }) => {
+  await open(page, 'scroll-box')
+  await expect.poll(() => imagesInSight(page)).toContain(1)
+  expect(await imagesInSight(page)).not.toContain(12)
+
+  // the wheel turns above the box, which is 300px high
+  await page.mouse.move(640, 200)
+  await page.mouse.wheel(0, 20_000)
+  await expect.poll(() => imagesInSight(page)).toContain(12)
 })
 
 test('follows the window if it gets a little narrower and then as wide as before', async ({ page }) => {

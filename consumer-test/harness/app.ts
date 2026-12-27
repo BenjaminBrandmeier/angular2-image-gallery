@@ -184,6 +184,11 @@ export class ButtonStyles {}
         <button (click)="containerWidth.set(600)">narrow container</button>
         <div [style.width.px]="containerWidth()"><gallery /></div>
       }
+      @case ('scroll-box') {
+        <!-- a box of a fixed height that scrolls what does not fit, as the content area of many apps is -->
+        <button (click)="boxHeight.set(box.scrollHeight + 3)">box a bit higher than the gallery</button>
+        <div #box style="overflow: auto" [style.height.px]="boxHeight()"><gallery /></div>
+      }
       @case ('text-field') {
         <input aria-label="text field" />
         <gallery [flexImageSize]="40" />
@@ -256,6 +261,7 @@ export class App {
   protected readonly metadataUri = signal('')
   protected readonly flexImageSize = signal(7)
   protected readonly containerWidth = signal<number | undefined>(undefined)
+  protected readonly boxHeight = signal(300)
   protected readonly images = [metadata(1, 3 / 2), metadata(2, 2 / 3, undefined, 'A green portrait'), metadata(3, 1), metadata(4, 4 / 3)]
   protected readonly imagesFromServer = new Subject<ImageMetadata[]>()
   protected readonly imagesWithMissingResolutions = [
