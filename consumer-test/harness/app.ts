@@ -184,6 +184,17 @@ export class ButtonStyles {}
         <button (click)="containerWidth.set(600)">narrow container</button>
         <div [style.width.px]="containerWidth()"><gallery /></div>
       }
+      @case ('sidebar') {
+        <!-- the gallery is in a flex item -->
+        <div style="display: flex">
+          <nav style="flex: none; width: 200px">sidebar</nav>
+          <main style="flex: 1"><gallery /></main>
+        </div>
+      }
+      @case ('grid') {
+        <!-- the gallery is a grid item itself, the grid does not say how wide its column is -->
+        <div style="display: grid"><gallery /></div>
+      }
       @case ('scroll-box') {
         <!-- a box of a fixed height that scrolls what does not fit, as the content area of many apps is -->
         <button (click)="boxHeight.set(box.scrollHeight + 3)">box a bit higher than the gallery</button>

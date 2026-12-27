@@ -1,6 +1,9 @@
 /* As high as its images. With a height of 100% it was cut off inside of every element that has a height of its own. */
 .galleryContainer
-    width: 100%
+    /* As wide as the element around it, which must not get wider because of the images. With a width of 100% a flex or
+       grid item grew with its rows, they were arranged for the new width, it grew again, and so on without end. */
+    width: 0
+    min-width: 100%
     /* keeps the floating arrows of the pager and the margin of the last row inside */
     overflow: hidden
 

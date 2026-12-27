@@ -2,6 +2,7 @@
 
 ## 22.0.1 (not released yet)
 
+* Fix the gallery getting wider without end in a flex or grid container, for example next to a sidebar. Version 22.0.0 brought this in. The gallery also gets narrower with the window there now, which it did not in version 21 either
 * Fix the hover and focus effect of the thumbnails being animated for users who prefer reduced motion (`prefers-reduced-motion`)
 * Fix the gallery being cut off at the height of the element around it, if that element has a height of its own: a box that scrolls its content, or the page itself with `html, body { height: 100% }`. The images below that height could not be reached. A gallery that is higher than such an element now reaches beyond it, like any other content. To cut it off there, give the element `overflow: hidden`
 

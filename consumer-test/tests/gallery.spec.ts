@@ -7,6 +7,7 @@ import {
   firstRow,
   imagesIn,
   imagesInSight,
+  layoutChanges,
   nextPage,
   open,
   openViewers,
@@ -227,6 +228,24 @@ test('fills the width of its container, also after only the container changed', 
   await page.getByRole('button', { name: 'narrow container' }).click()
   await expect.poll(() => firstRow(page)).toEqual({ left, right: left + 600 })
 })
+
+// the page has a space of 48px on both sides, the sidebar is 200px wide
+for (const { scenario, name, left } of [
+  { scenario: 'sidebar', name: 'next to a sidebar in a flex container', left: 248 },
+  { scenario: 'grid', name: 'in a grid', left: 48 },
+]) {
+  test(`keeps the width it is given ${name}, and follows the window`, async ({ page }) => {
+    await open(page, scenario)
+    await expect.poll(() => visibleImages(page)).toEqual(allImages)
+    // it used to get wider with every frame
+    await page.waitForTimeout(500)
+    expect(await layoutChanges(page)).toBe(0)
+    expect(await firstRow(page)).toEqual({ left, right: 1280 - 48 })
+
+    await page.setViewportSize({ width: 900, height: 720 })
+    await expect.poll(() => firstRow(page)).toEqual({ left, right: 900 - 48 })
+  })
+}
 
 test('can be scrolled to its last image in a box with a fixed height that it is the direct child of', async ({ page }) => {
   await open(page, 'scroll-box')

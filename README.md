@@ -308,7 +308,7 @@ The tests of the gallery run in Chromium with every change. They have also been 
 
 ## Troubleshooting
 
-**The gallery stays empty.** Open the console of the browser. `Did you run the convert script from angular2-image-gallery for your images first?` means that `data.json` could not be loaded: convert your images, and check that they went to the folder your app serves. If `ng serve` was running while you converted, restart it. It does not notice new files in `public/` on its own.
+**The gallery stays empty.** Open the console of the browser. `Did you run the convert script from angular2-image-gallery for your images first?` means that `data.json` could not be loaded: convert your images, and check that they went to the folder your app serves. If `ng serve` was running while you converted, restart it. It does not notice new files in `public/` on its own. Without such a message the gallery may have no width: it is as wide as the element around it, so a flex item needs `flex: 1` and an `inline-block` needs a `width`.
 
 **The gallery shows colored boxes with the names of the images, but no images.** The console of the browser tells which of two reasons it is. Errors with the status 404 mean that the files are not where `data.json` says. No errors mean that the browser cannot show the format of the images, see [Formats and browsers](#formats-and-browsers).
 
