@@ -20,7 +20,7 @@ jobs:
       - run: npm test
       - run: npm run test:cli
       - run: npm run lint
-      # the package as it would be published, for the job that runs its convert script on every platform
+      # the package as it would be published, for the job that runs its convert script on other platforms
       - run: npm pack ./dist/angular2-image-gallery
       - uses: actions/upload-artifact@v7
         with:
@@ -42,12 +42,14 @@ jobs:
 
   # npx angular2-image-gallery in a fresh Angular app. The script needs neither the dependencies of this repository
   # nor a build of it, only the package.
+  # Not on macOS: at times GitHub has no runner for it, the job is then cancelled before its first step and the run
+  # fails. release.yml runs it there before anything is published.
   convert-script:
     needs: build
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
