@@ -1,5 +1,6 @@
 import {
   allImages,
+  brightness,
   cutOffImages,
   expect,
   expectViewerShows,
@@ -11,6 +12,7 @@ import {
   pageArrows,
   previousPage,
   recordErrors,
+  recordFading,
   recordRequests,
   sharpness,
   test,
@@ -122,6 +124,39 @@ test('thumbnails have accessible names and can be reached by keyboard', async ({
   await expect(page.getByRole('button', { name: 'Image 3 of 12' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expectViewerShows(page, 3)
+})
+
+test('thumbnails fade to a darker look under the mouse and with the focus of the keyboard', async ({ page }) => {
+  await open(page, 'default')
+  await expect.poll(() => visibleImages(page)).toEqual(allImages)
+  const fading = await recordFading(page)
+
+  await thumbnail(page, 3).hover()
+  await expect.poll(fading).toEqual(['filter'])
+  await expect.poll(() => brightness(page, 3)).toBe(0.5)
+
+  await page.keyboard.press('Tab')
+  await expect.poll(fading).toEqual(['filter', 'filter'])
+  await expect.poll(() => brightness(page, 1)).toBe(0.5)
+})
+
+test.describe('for users who prefer reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('thumbnails have their darker look at once, under the mouse and with the focus of the keyboard', async ({ page }) => {
+    await open(page, 'default')
+    await expect.poll(() => visibleImages(page)).toEqual(allImages)
+    const fading = await recordFading(page)
+
+    // the darker look first: once it is there, a transition that leads to it has begun
+    await thumbnail(page, 3).hover()
+    await expect.poll(() => brightness(page, 3)).toBe(0.5)
+    expect(await fading()).toEqual([])
+
+    await page.keyboard.press('Tab')
+    await expect.poll(() => brightness(page, 1)).toBe(0.5)
+    expect(await fading()).toEqual([])
+  })
 })
 
 test('arrows are buttons with names that can be used by keyboard', async ({ page }) => {

@@ -118,6 +118,31 @@ export const sharpness = (page: Page) =>
     return Math.min(...(await Promise.all(ratios)))
   })
 
+/** how bright a thumbnail is in relation to its image file: 1 as bright as the file, 0.5 half as bright */
+export async function brightness(page: Page, number: number) {
+  const box = (await thumbnail(page, number).boundingBox())!
+  const shown = await pixel(page, Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2))
+  const sum = (color: number[]) => color.reduce((a, b) => a + b)
+  return Math.round((sum(shown) / sum(images[number - 1].color)) * 10) / 10
+}
+
+/**
+ * What fades in the gallery from now on. The function it returns tells which properties the browser has begun to
+ * change gradually since then, e.g. ['filter'], and nothing for changes that are there at once.
+ */
+export async function recordFading(page: Page) {
+  type Fading = { fading: string[] }
+  await page.evaluate(() => {
+    const fading: string[] = ((window as unknown as Fading).fading = [])
+    document.addEventListener('transitionrun', (event) => (event.target as Element).closest('gallery') && fading.push(event.propertyName))
+  })
+  return async () => {
+    // the browser begins a transition with the frame after the one in which the style changed
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    return page.evaluate(() => (window as unknown as Fading).fading)
+  }
+}
+
 /** how often the first thumbnail changes its width within the next 30 frames */
 export const layoutChanges = (page: Page) =>
   page.evaluate(

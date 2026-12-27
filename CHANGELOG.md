@@ -1,5 +1,9 @@
 # Changelog
 
+## 22.0.1 (not released yet)
+
+* Fix the hover and focus effect of the thumbnails being animated for users who prefer reduced motion (`prefers-reduced-motion`)
+
 ## 22.0.0
 
 Everything that changed since 21.0.1. The pre-releases below list the same changes in the order they were made. [MIGRATION.md](https://github.com/BenjaminBrandmeier/angular2-image-gallery/blob/master/MIGRATION.md) leads from version 21 to this one.
