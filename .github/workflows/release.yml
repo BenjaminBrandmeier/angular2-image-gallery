@@ -19,7 +19,7 @@ env:
   PACKAGE: angular2-image-gallery
 
 jobs:
-  # The jobs before `publish` are the ones of ci.yml, without a cache: nothing but the repository goes into a release.
+  # The jobs before `publish` are the ones of ci.yml, and macOS for the convert script, without a cache: nothing but the repository goes into a release.
   build:
     runs-on: ubuntu-latest
     steps:

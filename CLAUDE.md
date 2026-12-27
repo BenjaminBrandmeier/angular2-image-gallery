@@ -39,7 +39,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of them except the dev serv
 
 ## Releases
 
-A release is a tag. Pushing a tag that is a plain version (`22.0.1`, `22.1.0-next.0`, no `v`) starts `.github/workflows/release.yml`: it runs the jobs of `ci.yml` without a cache, packs `dist/angular2-image-gallery` and hands exactly that file to npm, with provenance. There is no npm token: npm knows the workflow as a trusted publisher of the package (settings of the package on npmjs.com). The workflow only stages the version. It goes live when the maintainer approves it on npmjs.com ("Staged Packages") with a second factor.
+A release is a tag. Pushing a tag that is a plain version (`22.0.1`, `22.1.0-next.0`, no `v`) starts `.github/workflows/release.yml`: it runs the jobs of `ci.yml` without a cache, the convert script on macOS as well, packs `dist/angular2-image-gallery` and hands exactly that file to npm, with provenance. There is no npm token: npm knows the workflow as a trusted publisher of the package (settings of the package on npmjs.com). The workflow only stages the version. It goes live when the maintainer approves it on npmjs.com ("Staged Packages") with a second factor.
 
 Never tag, push a tag or publish without the explicit OK of the maintainer.
 

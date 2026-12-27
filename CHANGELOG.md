@@ -1,6 +1,6 @@
 # Changelog
 
-## 22.0.1 (not released yet)
+## 22.0.1
 
 * Fix the gallery getting wider without end in a flex or grid container, for example next to a sidebar. Version 22.0.0 brought this in. The gallery also gets narrower with the window there now, which it did not in version 21 either
 * The arrows that turn the pages of the gallery have the color of the text around the gallery, so they can be seen on dark pages. They used to be black

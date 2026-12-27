@@ -1,6 +1,6 @@
 {
   "name": "angular2-image-gallery",
-  "version": "22.0.0",
+  "version": "22.0.1",
   "description": "Responsive image gallery for Angular with a full-screen viewer and a command that converts your photos",
   "repository": {
     "type": "git",
