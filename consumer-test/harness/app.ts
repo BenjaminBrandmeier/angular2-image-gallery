@@ -127,6 +127,10 @@ export class ButtonStyles {}
       @case ('paging') {
         <gallery [maxRowsPerPage]="1" />
       }
+      @case ('dark-page') {
+        <!-- light text on a dark background -->
+        <div style="background: #222; color: #eee"><gallery [maxRowsPerPage]="1" /></div>
+      }
       @case ('app-button-styles') {
         <app-button-styles />
         <gallery [maxRowsPerPage]="1" />

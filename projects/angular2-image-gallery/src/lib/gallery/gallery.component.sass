@@ -69,8 +69,9 @@ img:hover, .thumbnail:focus-visible img
     display: block
     width: 60px
     height: 60px
-    /* whatever the app says about the color of text and icons */
-    fill: #000
+    /* The color of the text around the gallery, so the arrows can be seen on dark pages too. They inherit it past the
+       rules of an app for buttons: `all: unset` above takes those away. */
+    fill: currentColor
 
 
 .pager.inactive

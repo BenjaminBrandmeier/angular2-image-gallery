@@ -1,5 +1,6 @@
 import {
   allImages,
+  arrowColors,
   brightness,
   cutOffImages,
   expect,
@@ -175,6 +176,17 @@ test('arrows are buttons with names that can be used by keyboard', async ({ page
   await page.keyboard.press('Enter')
   await expect.poll(() => visibleImages(page)).toEqual([11, 12])
   await expect(next).toBeDisabled()
+})
+
+test('arrows have the color of the text around the gallery, so they can be seen on a dark page', async ({ page }) => {
+  await open(page, 'dark-page')
+  await expect.poll(() => visibleImages(page)).toEqual([1, 2, 3, 4, 5])
+  expect(await arrowColors(page)).toEqual(['rgb(238, 238, 238)', 'rgb(238, 238, 238)'])
+
+  // and stay black where the text is black
+  await open(page, 'paging')
+  await expect.poll(() => visibleImages(page)).toEqual([1, 2, 3, 4, 5])
+  expect(await arrowColors(page)).toEqual(['rgb(0, 0, 0)', 'rgb(0, 0, 0)'])
 })
 
 test('[images] shows the given images without loading a metadata file', async ({ page }) => {

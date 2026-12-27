@@ -184,6 +184,11 @@ export const clickClose = (page: Page) => page.mouse.click(1247, 33)
 
 /** the arrows below the gallery */
 export const pageArrows = (page: Page) => page.locator('gallery .pager')
+/** the colors the two arrows are drawn in, e.g. ['rgb(0, 0, 0)', 'rgb(0, 0, 0)'] */
+export const arrowColors = (page: Page) =>
+  pageArrows(page)
+    .locator('svg')
+    .evaluateAll((icons) => icons.map((icon) => getComputedStyle(icon).fill))
 export const nextPage = (page: Page) => pageArrows(page).last().click()
 export const previousPage = (page: Page) => pageArrows(page).first().click()
 
